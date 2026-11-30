@@ -22,7 +22,7 @@ To reproduce the 9,000 cases (about 20 minutes on two cores):
 
 ```
 cd ensemble
-for i in 1 2 3 4 5 6; do node run.js $((8000 + i * 101)) 1500 $i & done; wait
+for i in 1 2 3 4 5 6; do node run.js $((9000 + i * 101)) 1500 $i & done; wait
 node merge.js
 cd .. && ./build.sh
 ```

@@ -8,7 +8,7 @@
     eta: ['eta', v => (v < 19.7 ? 'soft' : v > 20.3 ? 'stiff' : 'middling') + ''], dg: ['dg', v => v.toFixed(1) + ' mm'], ThM: ['ThM', v => v.toFixed(3) + ' ppm'], zExt: ['zExt', v => v + ' km'], sweep: ['sweep', v => v <= 0 ? 'not at all' : 'over about ' + v + ' million years'],
     phid: ['phid', v => Math.round(v * 100) + '% melt'], Trec: ['Trec', v => v + ' °C'], zreef: ['zreef', v => v.toFixed(1) + ' km'] };
   const D = SPA.DEFAULTS;
-  const BASE = { H: 50, ks: 2.3, Llid: 0.9, klid: 0.55, Th: 1, fres: 0.5, xres: 0.15, Tp: 1300, dT160: 275, lam: 190, eta: 20, dg: 1.6, ThM: 0.04, zExt: 500, sweep: 0 };
+  const BASE = { H: 50, ks: 2.3, Llid: 1, klid: 0.2, Th: 1, fres: 0.5, xres: 0.15, Tp: 1300, dT160: 275, lam: 190, eta: 20, dg: 1.6, ThM: 0.04, zExt: 500, sweep: 0 };
   const STORY = { tPoor: [0.04, 0, 'The mantle under the basin had little thorium from the start.'], tSwept: [0.12, 300, 'A thorium-rich layer under the basin, carried off to the near side by flow the impact set going (Jones et al. 2022).'], tStay: [0.12, 0, 'A thorium-rich layer under the basin that never leaves.'] };
   const PROC = ['xUp', 'xMig', 'xGate', 'xHpe', 'xTail', 'xConv', 'xKT', 'xHot'];
   const PRESETS = {
@@ -209,7 +209,7 @@
   }
   // ---------- which settings matter ----------
   const KN = [['H', 'How deep the melt pool is', 20, 65, v => v + ' km'], ['ks', 'How well the rock carries heat', 1.6, 3.0, v => v.toFixed(1) + ' W/m/K'], ['xres', 'Where the last melt collects', 0.15, 0.9, v => v < 0.5 ? 'near top' : 'at bottom'],
-    ['Th', 'Thorium in the pool', 0.5, 2, v => v + ' ppm'], ['Llid', 'Rubble on top: how thick', 0.2, 3, v => v + ' km'], ['xMantle', 'Melt from the mantle', 0, 1, v => v ? 'on' : 'off'],
+    ['Th', 'Thorium in the pool', 0.5, 2, v => v + ' ppm'], ['Llid', 'How thick the rubble on top is', 0.3, 3, v => v + ' km'], ['xMantle', 'Melt from the mantle', 0, 1, v => v ? 'on' : 'off'],
     ['ThM', 'Thorium in the mantle (a rough guide)', 0.02, 0.12, v => v + ' ppm'], ['fres', 'Share of thorium in the last melt', 0.2, 0.8, v => Math.round(v * 100) + '%'], ['phid', 'Clock 1: melt needed to stop a dike', 0.05, 0.40, v => Math.round(v * 100) + '%'],
     ['zreef', 'Clocks 2 and 3: how deep the reef is', 3, 13, v => v + ' km'], ['Trec', 'Clock 3: how cool the reef must be', 600, 400, v => v + ' °C'], ['Tp', 'Mantle temperature', 1200, 1400, v => v + ' °C'],
     ['dT160', 'Extra heat left by the impact', 150, 400, v => v + ' °C'], ['eta', 'How stiff the mantle is', 19.5, 20.5, v => v < 20 ? 'soft' : 'stiff']];
@@ -254,7 +254,7 @@
   function sweepLabel() {
     const mant = on('xMig') || on('xUp');
     const xr = val('xres'); return 'last melt ' + (xr <= 0.3 ? 'near the top' : xr >= 0.75 ? 'near the bottom' : 'in the middle') + '; thorium ' + val('Th').toFixed(1) + ' ppm; ' + (mant ? 'mantle thorium: ' + (val('sweep') > 0 ? 'plenty, then swept away' : val('ThM') >= 0.08 ? 'plenty, and it stays' : 'little') : 'nothing rising from below')
-      + (val('ks') !== 2.3 ? '; rock carries heat ' + val('ks').toFixed(1) : '') + (val('Llid') !== 0.9 ? '; rubble ' + val('Llid').toFixed(1) + ' km' : '') + (val('phid') !== 0.15 ? '; dike stopped above ' + Math.round(val('phid') * 100) + '% melt' : '');
+      + (val('ks') !== 2.3 ? '; rock carries heat ' + val('ks').toFixed(1) : '') + (val('Llid') !== 1 ? '; rubble ' + val('Llid').toFixed(1) + ' km' : '') + (val('phid') !== 0.15 ? '; dike stopped above ' + Math.round(val('phid') * 100) + '% melt' : '');
   }
   function sweepKey() {
     const k = $('swKey'); k.textContent = '';
@@ -301,7 +301,7 @@
   const detect = age => pAbove(age, needField(val('feReef')));
   let SUPC = null, SUPK = '';
   function supplyBins(sup) { const nb = TV.length - 1, Sc = new Float64Array(nb); CURVES.sMare = mareCurve(val('shelf'));
-    if (sup === 'sCol') { const key = [val('qTh'), val('qTp'), val('qImp')].join(); if (key !== SUPK) { SUPC = SUPPLY.run({ ThM: val('qTh'), Tp0: val('qTp'), dTimp: val('qImp') }); SUPK = key; }
+    if (sup === 'sCol') { const Rb = val('Llid') * 1e3 / val('klid'), key = [val('qTh'), val('qTp'), val('qImp'), Rb].join(); if (key !== SUPK) { SUPC = SUPPLY.run({ ThM: val('qTh'), Tp0: val('qTp'), dTimp: val('qImp'), Rb }); SUPK = key; }
       for (let k = 0; k < nb; k++) { let s = 0, c = 0; for (let i = Math.round(TV[k]); i < Math.round(TV[k + 1]) && i < SUPC.S.length; i++) { s += SUPC.S[i]; c++; } Sc[k] = c ? s / c : 0; } }
     else for (let k = 0; k < nb; k++) Sc[k] = curve(CURVES[sup], AGE0 - 0.5 * (TV[k] + TV[k + 1]) / 1000);
     return Sc; }
@@ -347,13 +347,13 @@
     ['12022', 3.194, 0.003, 4, 0, 4, 'ul'], ['12015', 3.169, 0.004, 4, 0, 4, 'ul'], ['12009', 3.163, 0.005, 7, 0, 7, 'ul'], ['12008', 3.065, 0.009, 7, 0, 7, 'ul'],
     ['CE6', 2.8, 0.05, 13, 5, 21, 'ce'], ['CE5', 2.03, 0.004, 3, 2, 4, 'ce'], ['60255', 1.70, 0.43, 0.3, 0, 0.8, 'm'], ['10018', 1.542, 0.019, 1.24, 1.04, 1.44, 'm'], ['15498', 1.47, 0.45, 5, 3, 7, 'm'],
     ['15015', 0.91, 0.11, 0.08, 0, 0.08, 'ul'], ['15465', 0.44, 0.01, 0.06, 0, 0.06, 'ul']];
-  const EN = window.POOLS || null, BEL = [['bH', 0, false, v => v + ' km'], ['bks', 1, false, v => (+v).toFixed(2) + ' W/m/K'], ['bx', 2, false, v => v <= 0.3 ? 'near the top' : v >= 0.75 ? 'near the bottom' : 'in the middle'], ['bTh', 3, true, v => (+v).toFixed(2) + ' ppm']];
+  const EN = window.POOLS || null, LEQ = r => 0.2 * r[5] / r[6], BEL = [['bH', 0, false, v => v + ' km'], ['bL', LEQ, false, v => (+v).toFixed(1) + ' km'], ['bks', 1, false, v => (+v).toFixed(2) + ' W/m/K'], ['bx', 2, false, v => v <= 0.3 ? 'near the top' : v >= 0.75 ? 'near the bottom' : 'in the middle'], ['bTh', 3, true, v => (+v).toFixed(2) + ' ppm']];
   const SIG = [0, 0.25, 0.10]; let EW = null, EDATE = null, ESTAT = null;
   function ensWeigh() {
     if (!EN) return; const n = EN.length; EW = new Float64Array(n); EDATE = new Float64Array(n); let sw = 0, sw2 = 0;
     const bel = BEL.map(([id, col, lg]) => { const s = SIG[+$(id + 's').value], lo = +$(id).min, hi = +$(id).max, f = x => lg ? Math.log(x) : x; return { col, f, mu: f(val(id)), sd: s * (f(hi) - f(lo)) }; });
     const ok = [1, 1, 1];
-    for (let i = 0; i < n; i++) { const r = EN[i]; let w = ok[r[7]] ? 1 : 0; for (const b of bel) if (b.sd > 0) { const z = (b.f(r[b.col]) - b.mu) / b.sd; w *= Math.exp(-0.5 * z * z); } EW[i] = w; sw += w; sw2 += w * w; EDATE[i] = Math.max(r[15], r[16], r[17]); }
+    for (let i = 0; i < n; i++) { const r = EN[i]; let w = ok[r[7]] ? 1 : 0; for (const b of bel) if (b.sd > 0) { const z = (b.f(typeof b.col === 'function' ? b.col(r) : r[b.col]) - b.mu) / b.sd; w *= Math.exp(-0.5 * z * z); } EW[i] = w; sw += w; sw2 += w * w; EDATE[i] = Math.max(r[15], r[16], r[17]); }
     dikeCalc();
     const idx = Array.from({ length: n }, (_, i) => i).sort((a, b) => EDATE[a] - EDATE[b]); const q = p => { let c = 0; for (const i of idx) { c += EW[i]; if (c >= p * sw) return EDATE[i]; } return TEND; };
     let strong = 0, never = 0; for (let i = 0; i < n; i++) { if (EDATE[i] <= (AGE0 - 3.56) * 1000) strong += EW[i]; if (EDATE[i] >= TEND * 0.999) never += EW[i]; }
@@ -425,15 +425,16 @@
     g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, m.t, pw, ph); g.strokeRect(m.l, yS, pw, PH); g.strokeRect(m.l, yD, pw, PD); g.fillStyle = mute; g.textAlign = 'center'; g.textBaseline = 'top'; for (let a = 4; a >= A1 + 0.2; a -= (nar ? 1 : 0.5)) g.fillText(a.toFixed(1), X(a), yD + PD + 5); g.fillText('billions of years ago', m.l + pw / 2, yD + PD + 20);
     g.textAlign = 'right'; g.textBaseline = 'middle'; for (const b of [0.1, 1, 10, 100, 1000]) g.fillText(b, m.l - 5, Y(b)); g.save(); g.translate(2, m.t + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(nar ? 'field (µT)' : 'strength of the field (µT)', 0, 0); g.restore();
   }
-  const CV = [['pool depth (km)', r => r[0], 10, 80, [10, 45, 80], 'depth'], ['rock carries heat (W/m/K)', r => r[1], 1.6, 3.0, [1.6, 2.3, 3.0], 'heat'], ['where the last melt collects', r => r[2], 0.1, 1, [0.1, 1], 'last melt'], ['thorium (ppm)', r => Math.log10(r[3]), Math.log10(0.3), Math.log10(2.5), [0.3, 1, 2.5], 'thorium'],
-    ['earliest mark (million years)', (r, i) => Math.log10(Math.max(10, Math.min(TEND, EDATE[i]))), 1, Math.log10(TEND), [10, 100, 1000], 'first mark']];
+  // label, value, low, high, ticks, short label, log scale?, top/bottom labels?
+  const CV = [['pool depth (km)', r => r[0], 10, 80, [10, 45, 80], 'depth', 0, 0], ['rubble on top (km)', r => LEQ(r), 0, 3.5, [0, 1.75, 3.5], 'rubble', 0, 0], ['rock carries heat (W/m/K)', r => r[1], 1.6, 3.0, [1.6, 2.3, 3.0], 'heat', 0, 0], ['where the last melt collects', r => r[2], 0.1, 1, [0.1, 1], 'last melt', 0, 1], ['thorium (ppm)', r => Math.log10(r[3]), Math.log10(0.3), Math.log10(2.5), [0.3, 1, 2.5], 'thorium', 1, 0],
+    ['earliest mark (million years)', (r, i) => Math.log10(Math.max(10, Math.min(TEND, EDATE[i]))), 1, Math.log10(TEND), [10, 100, 1000], 'first mark', 1, 0]];
   function depDraw() {
-    if (!EN || !EW) return; const cv = $('dep'), wCss = cv.parentElement.getBoundingClientRect().width, per = wCss < 620 ? 2 : 4, rows = 4 / per, ml = 50, mb = 40, cw = Math.floor((wCss - ml - 8) / per), chh = Math.min(cw, 230), Hpx = rows * (chh + mb) + 8, d = Math.min(window.devicePixelRatio || 1, 2);
+    if (!EN || !EW) return; const cv = $('dep'), wCss = cv.parentElement.getBoundingClientRect().width, NS = CV.length - 1, per = wCss < 620 ? 2 : wCss < 1000 ? 3 : NS, rows = Math.ceil(NS / per), ml = 50, mb = 40, cw = Math.floor((wCss - ml - 8) / per), chh = Math.min(cw, 230), Hpx = rows * (chh + mb) + 8, d = Math.min(window.devicePixelRatio || 1, 2);
     cv.style.height = Hpx + 'px'; cv.width = Math.round(wCss * d); cv.height = Math.round(Hpx * d); const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, wCss, Hpx);
-    const ink = css('--ink'), mute = css('--mute'), rule = css('--rule'), n = EN.length, yc = CV[4]; let wmax = 1e-12; for (let i = 0; i < n; i++) wmax = Math.max(wmax, EW[i]);
-    for (let c = 0; c < 4; c++) { const cc = CV[c], lg = c === 3, x0 = ml + (c % per) * cw + 4, y0 = 8 + Math.floor(c / per) * (chh + mb), w = cw - 12, hh = chh; g.strokeStyle = rule; g.lineWidth = 1; g.strokeRect(x0, y0, w, hh); g.fillStyle = ink;
+    const ink = css('--ink'), mute = css('--mute'), rule = css('--rule'), n = EN.length, yc = CV[NS]; let wmax = 1e-12; for (let i = 0; i < n; i++) wmax = Math.max(wmax, EW[i]);
+    for (let c = 0; c < NS; c++) { const cc = CV[c], lg = cc[6], x0 = ml + (c % per) * cw + 4, y0 = 8 + Math.floor(c / per) * (chh + mb), w = cw - 12, hh = chh; g.strokeStyle = rule; g.lineWidth = 1; g.strokeRect(x0, y0, w, hh); g.fillStyle = ink;
       for (let i = 0; i < n; i++) { const a = EW[i] / wmax; if (a < 0.03) continue; const fx = (cc[1](EN[i], i) - cc[2]) / (cc[3] - cc[2]), fy = (yc[1](EN[i], i) - yc[2]) / (yc[3] - yc[2]); g.globalAlpha = Math.min(0.8, 0.1 + 0.6 * a); g.fillRect(x0 + fx * (w - 2), y0 + (1 - fy) * (hh - 2), 2, 2); } g.globalAlpha = 1;
-      g.fillStyle = mute; g.font = '11px Archivo, system-ui, sans-serif'; g.textBaseline = 'top'; for (const t of cc[4]) { const f = ((lg ? Math.log10(t) : t) - cc[2]) / (cc[3] - cc[2]); g.textAlign = f < 0.08 ? 'left' : f > 0.92 ? 'right' : 'center'; g.fillText(c === 2 ? (t < 0.5 ? 'top' : 'bottom') : t, x0 + f * w, y0 + hh + 3); }
+      g.fillStyle = mute; g.font = '11px Archivo, system-ui, sans-serif'; g.textBaseline = 'top'; for (const t of cc[4]) { const f = ((lg ? Math.log10(t) : t) - cc[2]) / (cc[3] - cc[2]); g.textAlign = f < 0.08 ? 'left' : f > 0.92 ? 'right' : 'center'; g.fillText(cc[7] ? (t < 0.5 ? 'top' : 'bottom') : t, x0 + f * w, y0 + hh + 3); }
       g.fillStyle = ink; g.font = '600 12px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(cc[0], x0 + w / 2, y0 + hh + 18, w);
       if (c % per === 0) { g.fillStyle = mute; g.font = '11px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; for (const [t, lab] of [[10, '10'], [100, '100'], [1000, '1,000'], [TEND, 'never']]) { const f = (Math.log10(t) - yc[2]) / (yc[3] - yc[2]); g.textBaseline = f > 0.92 ? 'top' : f < 0.08 ? 'bottom' : 'middle'; g.fillText(lab, x0 - 4, y0 + (1 - f) * hh); }
         g.save(); g.translate(10, y0 + hh / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = ink; g.fillText('million years', 0, 0); g.restore(); } }
@@ -450,14 +451,14 @@
         g.strokeStyle = mute; g.lineWidth = 1.5; g.beginPath(); for (let k = 0; k < nb; k++) { const y = y0 + in_ - hq[k] / mx * (in_ - 4); k ? g.lineTo(x0 + k * in_ / nb, y) : g.moveTo(x0, y); g.lineTo(x0 + (k + 1) * in_ / nb, y); } g.stroke(); }
       else { g.fillStyle = ink; const xs = vals[col], ys = vals[row], sz = small ? 1 : 2, thin = small ? 3 : 1; for (let i = 0; i < n; i += thin) { const a = EW[i] / wmax; if (a < 0.03) continue; g.globalAlpha = Math.min(0.75, (small ? 0.2 : 0.12) + 0.6 * a); g.fillRect(x0 + xs[i] * (in_ - sz), y0 + (1 - ys[i]) * (in_ - sz), sz, sz); } g.globalAlpha = 1; }
       g.fillStyle = mute; g.font = (small ? 10 : 11) + 'px Archivo, system-ui, sans-serif';
-      if (row === nv - 1) { g.textBaseline = 'top'; const c = CV[col], lg = col >= 3, tk = small ? [c[4][0], c[4][c[4].length - 1]] : c[4]; for (const t of tk) { const f = ((lg ? Math.log10(t) : t) - c[2]) / (c[3] - c[2]); g.textAlign = f < 0.08 ? 'left' : f > 0.92 ? 'right' : 'center'; g.fillText(col === 2 ? (t < 0.5 ? 'top' : 'bottom') : t, x0 + f * in_, y0 + in_ + 3); } g.textAlign = 'center';
+      if (row === nv - 1) { g.textBaseline = 'top'; const c = CV[col], lg = c[6], tk = small ? [c[4][0], c[4][c[4].length - 1]] : c[4]; for (const t of tk) { const f = ((lg ? Math.log10(t) : t) - c[2]) / (c[3] - c[2]); g.textAlign = f < 0.08 ? 'left' : f > 0.92 ? 'right' : 'center'; g.fillText(c[7] ? (t < 0.5 ? 'top' : 'bottom') : t, x0 + f * in_, y0 + in_ + 3); } g.textAlign = 'center';
         g.fillStyle = ink; g.fillText(small ? c[5] : c[0], x0 + in_ / 2, y0 + in_ + 18, cell - 2); }
-      if (col === 0 && row > 0) { const c = CV[row], lg = row >= 3; g.fillStyle = mute; g.textAlign = 'right'; const tk = small ? [c[4][0], c[4][c[4].length - 1]] : c[4]; for (const t of tk) { const f = ((lg ? Math.log10(t) : t) - c[2]) / (c[3] - c[2]); g.textBaseline = f < 0.08 ? 'bottom' : f > 0.92 ? 'top' : 'middle'; g.fillText(row === 2 ? (t < 0.5 ? 'top' : 'btm') : t, x0 - 4, y0 + (1 - f) * in_); } } }
+      if (col === 0 && row > 0) { const c = CV[row], lg = c[6]; g.fillStyle = mute; g.textAlign = 'right'; const tk = small ? [c[4][0], c[4][c[4].length - 1]] : c[4]; for (const t of tk) { const f = ((lg ? Math.log10(t) : t) - c[2]) / (c[3] - c[2]); g.textBaseline = f < 0.08 ? 'bottom' : f > 0.92 ? 'top' : 'middle'; g.fillText(c[7] ? (t < 0.5 ? 'top' : 'btm') : t, x0 - 4, y0 + (1 - f) * in_); } } }
     g.save(); g.fillStyle = ink; g.font = '11px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; for (let row = 1; row < nv; row++) { g.save(); g.translate(2, 4 + row * cell + cell / 2); g.rotate(-Math.PI / 2); g.fillText(small ? CV[row][5] : CV[row][0], 0, 0, cell - 2); g.restore(); } g.restore();
   }
   function ensRefresh() { ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); }
   if (EN) { for (const [id] of BEL) { $(id).addEventListener('input', () => { if ($(id + 's').value === '0') $(id + 's').value = '1'; ensRefresh(); }); $(id + 's').addEventListener('change', ensRefresh); }
-    $('bUse').addEventListener('click', () => { $('bH').value = Math.min(80, Math.max(10, val('H'))); $('bks').value = Math.min(3, Math.max(1.6, val('ks'))); $('bx').value = Math.max(0.1, val('xres')); $('bTh').value = Math.min(2.5, Math.max(0.3, val('Th'))); for (const [id] of BEL) $(id + 's').value = '1'; ensRefresh(); });
+    $('bUse').addEventListener('click', () => { $('bH').value = Math.min(80, Math.max(10, val('H'))); $('bks').value = Math.min(3, Math.max(1.6, val('ks'))); $('bL').value = Math.min(3.5, Math.max(0.05, 0.2 * val('Llid') / val('klid'))); $('bx').value = Math.max(0.1, val('xres')); $('bTh').value = Math.min(2.5, Math.max(0.3, val('Th'))); for (const [id] of BEL) $(id + 's').value = '1'; ensRefresh(); });
     $('bClear').addEventListener('click', () => { for (const [id] of BEL) $(id + 's').value = '0'; ensRefresh(); }); }
   else $('ensBox').hidden = true;
   if (EN) { $('pairs').open = window.innerWidth >= 900; $('pairs').addEventListener('toggle', cornerDraw); }

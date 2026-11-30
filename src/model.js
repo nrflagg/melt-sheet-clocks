@@ -241,7 +241,7 @@ const SPA = (() => {
       Vlate: r.Vdike[sEnd] + r.Verupt[sEnd] - r.Vdike[so] - r.Verupt[so], Vtot: r.Vdike[sEnd] + r.Verupt[sEnd],
       tMant: lastTime(r, s => r.mant[s] > 0), censored: tOpen >= r.ts[r.nSamp - 1] * 0.999 };
   }
-  const DEFAULTS = { H: 40, TS: 1050, TL: 1250, TE: 950, phi_k: 0.09, phi_trap: 0.14, ks: 2.3, ns: 0.275, km: 4.25, Nu: 100, philock: 0.45, Nu_m: 2.2,
+  const DEFAULTS = { H: 40, TS: 1050, TL: 1250, TE: 950, phi_k: 0.09, phi_trap: 0.14, ks: 2.3, ns: 0.275, km: 4.25, Nu: 55 /* stirring boost, scaled down for lunar gravity (g^1/3) */, philock: 0.45, Nu_m: 2.2,
     ThM: 0.04, tauM: 2, x_res: 0.8, f_res: 0.3, h_res: 5, Llid: 0.9, klid: 0.55, R_f0: 0.55, tau_R: 250, Tp: 1300, dTsol: 0, F0max: 0.085, dT160: 275, lam: 190, fast: 0, T0: 1650, Th: 1.6,
     phi_c: 0.0175, d_grain: 1.6e-3, mu_melt: 5.5, f_dike: 0.15, f_erupt: 0.1, x_r: 0.65, eta: 1e20, cgeo: 0.095 };
   return { run, clocks, DEFAULTS, AGE0, katz, cellAt };

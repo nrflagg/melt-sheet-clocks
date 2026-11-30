@@ -30,6 +30,7 @@
     tauImp: 150,      // how long that lasts, Myr
     fUp: 0.3,         // share of the area where rock is rising
     dSol: 0,          // shift of the melting point, K (lunar mantle vs Earth peridotite)
+    Rb: 0,            // rubble blanket on the surface: thickness (m) divided by its conductivity (W/m/K)
     tEnd: 3000, dt: 1
   };
   function run(over) {
@@ -49,7 +50,7 @@
       const A = 4 * Math.PI * Math.pow(R0 - L, 2), V = 4 / 3 * Math.PI * (Math.pow(R0 - L, 3) - RC * RC * RC);
       const H = heat(th, Math.max(age, 0));
       T += (H / CP - qu * A / (RHO * CP * V) - rate * 6e5 / (CP * D)) * dts;    // heating, loss to the lid, heat carried off by melt
-      L += (-qu + KM * (Tl - TSURF) / L) / (RHO * CP * dTr) * dts; L = Math.min(Math.max(L, 5e3), R0 - RC - 50e3);
+      L += (-qu + (Tl - TSURF) / (L / KM + p.Rb)) / (RHO * CP * dTr) * dts; L = Math.min(Math.max(L, 5e3), R0 - RC - 50e3);
       if (p.sweep > 0 && th > p.ThFloor) th -= (th - p.ThFloor) * Math.min(1, p.dt / p.sweep);
     }
     let tot = 0, pk = 0, ipk = 0; for (let i = 0; i <= n; i++) { tot += S[i] * p.dt; if (S[i] > pk) { pk = S[i]; ipk = i; } }
