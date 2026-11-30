@@ -83,7 +83,7 @@ details.fine{border-top:1px solid var(--rule)}
 details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:40px}
 #figTor{height:auto}
 #belCtl select{width:100%;min-height:36px;margin-top:4px;font:inherit;background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:0 8px}
-#figFld{height:clamp(300px,42vw,440px)}
+#figFld{height:clamp(400px,52vw,560px)}
 #figTor canvas{position:static;display:block;width:100%}
 .flash{animation:fl 1.6s ease-out}
 @keyframes fl{0%{background:color-mix(in srgb,var(--cold) 30%,transparent)}100%{background:transparent}}
@@ -141,7 +141,7 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
         <span><i style="border-color:var(--cold)"></i>770 °C: iron holds a field below this (clock 2)</span>
         <span><i style="border-color:var(--cold);border-top-style:dashed"></i>dashed: ilmenite stops changing on its own (clock 3)</span>
         <span><i style="border-color:var(--reef);border-top-style:dotted"></i>the reef</span>
-        <span><i style="border-color:var(--mute)"></i>thin grey line: the moment shown at right</span>
+        <span><i style="border-color:var(--mute)"></i>thin gray line: the moment shown at right</span>
         <span><i style="border-color:var(--melt);border-top-style:dashed"></i>dashed red, right panel: melting point of the rock</span>
         <span><i class="sw" style="background:var(--lid)"></i>rubble on top</span>
       </div>
@@ -216,7 +216,7 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
       <div class="fig" id="figAg"><canvas id="ag" aria-label="Ages of the dikes that get through, for the chosen assumption about magma supply"></canvas></div>
       <div class="playrow" style="flex-wrap:wrap"><span>Magma arrives</span>
         <div class="presets" style="margin:0" role="group" aria-label="When magma arrives">
-          <button id="sMod" aria-pressed="true">as soon as it can (this model)</button><button id="sMare" aria-pressed="false">when the lava plains formed</button><button id="s3d" aria-pressed="false">as in a 3-D mantle model</button><button id="sSteady" aria-pressed="false">steadily until 2.2 billion years ago</button>
+          <button id="sMod" aria-pressed="false">as soon as it can (this model)</button><button id="sMare" aria-pressed="false">when the lava plains formed</button><button id="s3d" aria-pressed="true">as in a 3-D mantle model</button><button id="sSteady" aria-pressed="false">steadily until 2.2 billion years ago</button>
         </div></div>
       <div class="playrow" style="flex-wrap:wrap"><span>Count only</span>
         <div class="presets" style="margin:0"><button id="fW" aria-pressed="false">dikes made while the Moon’s field was strong enough</button><button id="bOn" aria-pressed="false">magma light enough to rise</button></div></div>
@@ -239,25 +239,27 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
 
   <section class="step" id="ensBox">
     <h2>6. What if we are not sure of the settings?</h2>
-    <p class="lede">Here are 3,000 pools. Each has its own settings, picked at random from wide ranges. Say what you believe about each setting. Nothing is rerun: pools near your value just count for more. Watch how the date changes, and where it falls against the Moon's magnetic field. These dates are the earliest a dike could leave a mark, not when dikes came.</p>
+    <p class="lede">Here are 9,000 pools. Each has its own settings, picked at random from wide ranges. Say what you believe about each setting. Nothing is rerun: pools near your value just count for more. Watch how the date changes, and where it falls against the Moon's magnetic field. These dates are the earliest a dike could leave a mark, not when dikes came.</p>
     <div class="rec">
       <div class="fig" id="figFld"><canvas id="fld" aria-label="Measured strength of the Moon's magnetic field through time, with the spread of dates for the first dike that can leave a mark"></canvas></div>
       <div class="key">
-        <span><i class="sw" style="background:var(--ink)"></i>lower strip: share of pools ready at each date, with your beliefs</span>
-        <span><i style="border-color:var(--mute)"></i>grey outline: the same with no beliefs set</span>
+        <span><i style="border-color:var(--reef);border-top-width:3px"></i>green line, lower strip: share of pools ready by each date. It climbs from none to all; the dot marks where it reaches half</span>
+        <span><i class="sw" style="background:var(--ink);opacity:.5"></i>bars: pools that become ready at that date</span>
+        <span><i style="border-color:var(--mute)"></i>gray outline: the bars with no beliefs set</span>
+        <span><i class="sw" style="background:var(--melt)"></i>red marker: the single pool you set up in step 1</span>
         <span><i class="sw" style="background:var(--cold);border-radius:50%"></i>field measured in Apollo rocks</span>
         <span><i class="sw" style="background:var(--reef);border-radius:50%"></i>Chang'e-5 and Chang'e-6 rocks</span>
         <span><i class="sw" style="background:transparent;border:2px solid var(--mute);border-radius:50%"></i>hollow, with arrow: nothing found, so the field was below this</span>
       </div>
       <div class="read" aria-live="polite">
-        <div class="first"><b id="eMed">–</b><span>after the impact: the earliest a dike could leave a mark, in the middle pool (half are earlier, half later)</span></div>
+        <div class="first"><b id="eMed">–</b><span>after the impact: half of the pools are ready for a dike by then, and half are later</span></div>
         <div><b id="eRange">–</b><span>million years after the impact: the middle two-thirds of pools</span></div>
         <div><b id="eStrong">–</b><span>of pools are ready while the Moon's field is still strong</span></div>
         <div><b id="eNever">–</b><span>of pools are never ready</span></div>
       </div>
       <div class="status" id="eStatus" aria-live="polite"></div>
-      <div class="status">Why this differs from step 1: step 1 is one pool. This is the middle of many pools, where everything you have not pinned down still varies (rubble on top, the mantle, how deep the reef is, the clock temperatures).</div>
-      <div class="playrow" style="flex-wrap:wrap"><span>What I believe</span><div class="presets" style="margin:0"><button id="bUse">Centre on my settings from step 1</button><button id="bClear">Clear all beliefs</button></div></div>
+      <div class="status">Why the dates differ between steps: steps 1 to 4 follow one pool, the one you set up in step 1 (the red marker here). Step 5 asks a different question: when dikes actually came. Step 6 is many pools at once. This is the halfway point of many pools, where everything you have not pinned down still varies (rubble on top, the mantle, how deep the reef is, the clock temperatures).</div>
+      <div class="playrow" style="flex-wrap:wrap"><span>What I believe</span><div class="presets" style="margin:0"><button id="bUse">Center on my settings from step 1</button><button id="bClear">Clear all beliefs</button></div></div>
       <div id="belCtl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 24px;padding:0 14px">
         <div class="ctl"><label for="bH">Pool depth is about <output id="obH"></output></label><input id="bH" type="range" min="10" max="80" step="1" value="50"><select id="bHs" aria-label="How sure, pool depth"><option value="0">no belief</option><option value="1">fairly sure</option><option value="2">very sure</option></select></div>
         <div class="ctl"><label for="bks">Rock carries heat at about <output id="obks"></output></label><input id="bks" type="range" min="1.6" max="3" step="0.05" value="2.3"><select id="bkss" aria-label="How sure, rock heat"><option value="0">no belief</option><option value="1">fairly sure</option><option value="2">very sure</option></select></div>
@@ -269,7 +271,7 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
       <div class="status"><b>How the date depends on each setting.</b> Each dot is one pool. Darker dots fit your beliefs better. Dots along the top edge are pools that are never ready.</div>
       <details class="pairs" id="pairs"><summary>Show the full grid: every setting against every other</summary>
       <div class="fig" id="figCor" style="height:auto"><canvas id="cor" style="position:static;display:block;width:100%" aria-label="Grid of small plots showing every pool: each setting against each other setting and against the date"></canvas></div>
-      <div class="status">The bottom row repeats the four plots above. The other dot plots show which pools your beliefs pick out. The bar plots on the diagonal count pools: the grey line with no beliefs, the solid bars with yours. The spike at the right of the last one is pools that are never ready.</div>
+      <div class="status">The bottom row repeats the four plots above. The other dot plots show which pools your beliefs pick out. The bar plots on the diagonal count pools: the gray line with no beliefs, the solid bars with yours. The spike at the right of the last one is pools that are never ready.</div>
       </details>
     </div>
   </section>
@@ -284,9 +286,9 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
     <p><b>How ilmenite turns to iron.</b> From Liang et al. (2024) and Hemingway and Tikoo (2018). It is fast when hot and slow when cool. A typical grain is 60% changed in about two weeks at 800 °C, 4 years at 600 °C, and more than a century at 500 °C. Heating rock to about 600 °C is enough to make new iron.</p>
     <p><b>An open question.</b> By those rates the reef has plenty of time to make its iron while the pool first cools, with no dike at all. Then a dike would only reset magnetism that is already there. For the dike to be what makes the iron, something else must be missing until it arrives, such as the gas that drives the change.</p>
     <p><b>Melt from the mantle.</b> It cannot get into a pool that is still slushy. It collects underneath, freezes there, and keeps the base warm. Melt made later is what gets through.</p>
-    <p><b>Step 6.</b> The 3,000 pools use the same model at its quick setting. Their settings are spread over wide ranges: depth 10–80 km (covering both published simulations), heat-carrying 1.6–3.0, last melt anywhere from top to bottom, thorium 0.3–2.5 ppm (spread evenly in ratio, so 0.3–0.9 is as likely as 0.9–2.5), the three thorium stories in equal numbers, and the reef 2–13 km down but always in the upper two-thirds of the pool. About ten more settings vary too: the rubble on top, the mantle, how slushy a pool can be and still block a dike, and the clock 3 temperature (400–600 °C). A belief is a bell curve around the value you pick. With "fairly sure", two-thirds of the weight lies within a quarter of the range either side. With "very sure", within a tenth. The date is when the slowest of the three clocks finishes. It is the earliest a dike could leave a mark, not when dikes came. The field measurements are the Apollo values compiled by Cai et al. (2025) from the original studies, with the youngest three from Mighani et al. (2020) and the 3.56-billion-year age of the two strongest from Weiss and Tikoo (2014), plus Chang'e-5 (Cai et al. 2025) and Chang'e-6 (Cai et al. 2024). Many points between 3.4 and 3.0 billion years ago are upper limits: the rock could not have recorded a field weaker than that, so they do not show the field was that strong.</p>
+    <p><b>Step 6.</b> The 9,000 pools use the same model at its quick setting. Their settings are spread over wide ranges: depth 10–80 km (covering both published simulations), heat-carrying 1.6–3.0, last melt anywhere from top to bottom, thorium 0.3–2.5 ppm (spread evenly in ratio, so 0.3–0.9 is as likely as 0.9–2.5), the three thorium stories in equal numbers, and the reef 2–13 km down but always in the upper two-thirds of the pool. About ten more settings vary too: the rubble on top, the mantle, how slushy a pool can be and still block a dike, and the clock 3 temperature (400–600 °C). A belief is a bell curve around the value you pick. With "fairly sure", two-thirds of the weight lies within a quarter of the range either side. With "very sure", within a tenth. The date is when the slowest of the three clocks finishes. It is the earliest a dike could leave a mark, not when dikes came. The field measurements are the Apollo values compiled by Cai et al. (2025) from the original studies, with the youngest three from Mighani et al. (2020) and the 3.56-billion-year age of the two strongest from Weiss and Tikoo (2014), plus Chang'e-5 (Cai et al. 2025) and Chang'e-6 (Cai et al. 2024). Many points between 3.4 and 3.0 billion years ago are upper limits: the rock could not have recorded a field weaker than that, so they do not show the field was that strong.</p>
     <p><b>Limits.</b> This is a single column of rock. Nothing moves sideways, and it cannot say when magma supply peaked. It does not follow a dike heating the reef. It stops 3 billion years after the impact. The arithmetic is good to a few million years. The real uncertainty is the settings: see step 6.</p>
-    <p><b>Known rough edges.</b> An independent check of an earlier set of 3,000 pools found four. One: magma let in after the pool freezes thickens the pool in the model, sometimes by a lot, and pushes the reef deeper. Two: in about three pools in ten, the pool turns slushy again after it first freezes, and this page counts the first freezing. Three: in a few pools in a hundred the last-melt layer ends up with more thorium than any Moon rock, and those are most of the pools that never finish. Four: clocks 2 and 3 are read to about 7%, and a short reheating can be missed. Each of the first two moved the middle date by about 15%. That is much less than the pool depth does.</p>
+    <p><b>Known rough edges.</b> An independent check of an earlier set of 9,000 pools found four. One: magma let in after the pool freezes thickens the pool in the model, sometimes by a lot, and pushes the reef deeper. Two: in about three pools in ten, the pool turns slushy again after it first freezes, and this page counts the first freezing. Three: in a few pools in a hundred the last-melt layer ends up with more thorium than any Moon rock, and those are most of the pools that never finish. Four: clocks 2 and 3 are read to about 7%, and a short reheating can be missed. Each of the first two moved the middle date by about 15%. That is much less than the pool depth does.</p>
     <p><b>Where the starting numbers come from.</b> Pool depth: Potter et al. (2012) have a pool 50 km deep in the middle of the basin, and that is the starting value. Citron et al. (2024) spread the impact melt evenly over the whole basin floor and get a layer about 20 km thick. The two need not disagree: a real pool was thicker in the middle than at the edges. Where the last melt collects: Hurwitz and Kring (2014). Lava-plain ages: Pasckert et al. (2018). Thorium swept away: Jones et al. (2022). The 3-D option is sketched from one mantle model with no impact basin in it.</p>
   </div>
 </div></div>

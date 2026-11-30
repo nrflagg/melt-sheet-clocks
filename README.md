@@ -14,14 +14,14 @@ Or download `index.html` and open it in a browser. It is one self-contained file
 | `src/model.js` | The model: a 1-D column that conserves heat. Runs in a browser and in Node. |
 | `src/ui.js`, `src/page_top.html` | Page logic, markup and styles. |
 | `ensemble/run.js` | Runs many cases with settings drawn from wide ranges (listed at the top of the file). |
-| `ensemble/pools.json` | The 3,000 cases used in step 6 of the page. Column order is in `run.js`. |
+| `ensemble/pools.json` | The 9,000 cases used in step 6 of the page. Column order is in `run.js`. |
 | `build.sh` | Rebuilds `index.html` from the parts. |
 
-To reproduce the 3,000 cases (about 7 minutes on two cores):
+To reproduce the 9,000 cases (about 20 minutes on two cores):
 
 ```
 cd ensemble
-node run.js 6101 1500 a & node run.js 6202 1500 b & wait
+for i in 1 2 3 4 5 6; do node run.js $((7000 + i * 101)) 1500 $i & done; wait
 node merge.js
 cd .. && ./build.sh
 ```
