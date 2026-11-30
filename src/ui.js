@@ -1,0 +1,433 @@
+(() => {
+  const $ = id => document.getElementById(id);
+  const TEND = 3000, TMIN = 0.1, AGE0 = SPA.AGE0;
+  const S = { xlog: true, zmax: 120, force: {}, r: null, c: null, tPlay: 300, preset: 'pub' };
+  const SL = { H: ['H', v => v + ' km'], ks: ['ks', v => v.toFixed(2) + ' W/m/K'], Llid: ['Llid', v => v.toFixed(1) + ' km'], klid: ['klid', v => v.toFixed(2) + ' W/m/K'],
+    Th: ['Th', v => v.toFixed(2) + ' ppm'], fres: ['fres', v => Math.round(v * 100) + '%'], xres: ['xres', v => v <= 0.3 ? 'near the top' : v >= 0.75 ? 'near the bottom' : 'in the middle'],
+    Tp: ['Tp2', v => v + ' °C'], dT160: ['dT160', v => v + ' °C hotter'], lam: ['lam', v => v + ' km'],
+    eta: ['eta', v => (v < 19.7 ? 'soft' : v > 20.3 ? 'stiff' : 'middling') + ''], dg: ['dg', v => v.toFixed(1) + ' mm'], ThM: ['ThM', v => v.toFixed(3) + ' ppm'], zExt: ['zExt', v => v + ' km'], sweep: ['sweep', v => v <= 0 ? 'not at all' : 'over about ' + v + ' million years'],
+    phid: ['phid', v => Math.round(v * 100) + '% melt'], Trec: ['Trec', v => v + ' °C'], zreef: ['zreef', v => v.toFixed(1) + ' km'] };
+  const D = SPA.DEFAULTS;
+  const BASE = { H: 50, ks: 2.3, Llid: 0.9, klid: 0.55, Th: 1, fres: 0.5, xres: 0.15, Tp: 1300, dT160: 275, lam: 190, eta: 20, dg: 1.6, ThM: 0.04, zExt: 500, sweep: 0 };
+  const STORY = { tPoor: [0.04, 0, 'The mantle under the basin had little thorium from the start.'], tSwept: [0.12, 300, 'A thorium-rich layer under the basin, carried off to the near side by flow the impact set going (Jones et al. 2022).'], tStay: [0.12, 0, 'A thorium-rich layer under the basin that never leaves.'] };
+  const PROC = ['xUp', 'xMig', 'xGate', 'xHpe', 'xTail', 'xConv', 'xKT', 'xHot'];
+  const PRESETS = {
+    pub: { v: BASE, on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'A pool 50 km deep with the last, thorium-rich melt near the top, as published models have it.' },
+    base: { v: Object.assign({}, BASE, { xres: 0.9 }), on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'The same pool, but the last, thorium-rich melt sits at the bottom, where its heat is trapped.' },
+    alone: { v: BASE, on: [0, 0, 1, 1, 1, 1, 1, 1], extra: {}, note: 'The same pool cooling on its own, with nothing arriving from below.' },
+    thick: { v: Object.assign({}, BASE, { H: 70 }), on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'A pool 70 km deep, otherwise the same. The wait grows steeply with depth.' },
+    bare: { v: Object.assign({}, BASE, { H: 40, ks: 3.8, Llid: 0, klid: 1, Th: 0, fres: 0, Tp: 1150, dT160: 0, eta: 21 }), on: [0, 0, 0, 0, 0, 0, 0, 0],
+      extra: { Tp: -20, F0max: 0, km: 3.8, fast: 0, T0: 1250, TS: 1050, TL: 1250 },
+      note: 'A hot slab in cold rock, nothing else. This is the published conductive estimate: about 5–9 million years for 40 km.' } };
+  const val = id => parseFloat($(id).value);
+  function showOutputs() { for (const [id, [o, f]] of Object.entries(SL)) $('o' + o).textContent = f(val(id)); }
+  function applyPreset(name) {
+    const P = PRESETS[name]; S.preset = name; S.force = Object.assign({}, P.extra);
+    for (const [k, v] of Object.entries(P.v)) $(k).value = v;
+    PROC.forEach((id, i) => $(id).setAttribute('aria-pressed', P.on[i] ? 'true' : 'false')); syncMantle();
+    $('pNote').textContent = P.note; syncStory(); showOutputs();
+  }
+  const on = id => $(id).getAttribute('aria-pressed') === 'true';
+  function syncMantle() { const m = on('xUp') || on('xMig'); $('xMantle').setAttribute('aria-pressed', m ? 'true' : 'false'); $('ThM').disabled = !on('xMig'); $('ThMnote').textContent = on('xMig') ? '' : 'Has no effect while melt from the mantle is switched off. '; for (const k of ['tPoor', 'tSwept', 'tStay']) $(k).disabled = !on('xMig'); }
+  function syncStory() { const m = val('ThM'), s = val('sweep'), id = s > 0 ? 'tSwept' : m >= 0.08 ? 'tStay' : 'tPoor'; for (const k of Object.keys(STORY)) $(k).setAttribute('aria-pressed', k === id ? 'true' : 'false'); $('tNote').textContent = STORY[id][2]; }
+  function params(over) {
+    const V = id => over && id in over ? over[id] : val(id);
+    const p = Object.assign({}, D, { H: V('H'), ks: V('ks'), Llid: V('Llid'), klid: V('klid'), Th: Math.max(V('Th'), 1e-6), f_res: V('fres'), x_res: V('xres'), Tp: V('Tp'),
+      dT160: V('dT160'), lam: V('lam'), eta: Math.pow(10, V('eta')), d_grain: V('dg') * 1e-3, ThM: V('ThM'), zExt: V('zExt'), phi_gate: V('phid'), ThSweep: V('sweep'), ThFloor: 0.03 });
+    if (!on('xConv')) p.Nu = 1;
+    if (!on('xKT')) { p.ns = 0; p.nm = 0; }
+    p.fast = on('xHot') ? 0 : 1;
+    return Object.assign(p, S.force);
+  }
+  const runOpts = fast => ({ hpe: on('xHpe') ? 1 : 0, tail: on('xTail') ? 1 : 0, migr: on('xMig') ? 1 : 0, upwell: on('xUp') ? 1 : 0, gate: on('xGate') ? 1 : 0, nm: 0.4, dzKm: fast ? 1 : 0.5, nSamp: fast ? 180 : 360 });
+  function compute(fast) {
+    const t0 = performance.now();
+    const p = params();
+    S.r = SPA.run(p, runOpts(fast));
+    S.ms = Math.round(performance.now() - t0); S.p = p;
+    update(); if (!fast) torSchedule();
+  }
+  function openTimeWith(p, o, cl) { const r = SPA.run(p, o), c = SPA.clocks(r, cl), rig = o.gate ? r.tRigidFirst : Math.max(r.tRigidLast, 0); return Math.max(rig, c.tCold); }
+  function openTime(r, cl) { const c = SPA.clocks(r, cl), rig = on('xGate') ? r.tRigidFirst : Math.max(r.tRigidLast, 0); c.tRigid = rig; c.tOpen = Math.max(rig, c.tCold); c.why = c.tCold > rig ? 'reef' : 'frozen'; c.censored = c.tOpen >= TEND * 0.999;
+    c.tCurie = SPA.clocks(r, Object.assign({}, cl, { T_rec: 770 })).tCold; return c; }
+  let timer = 0;
+  function schedule(fast) { clearTimeout(timer); $('status').textContent = 'Working it out…'; timer = setTimeout(() => compute(fast), fast ? 30 : 10); }
+
+  // ---------- drawing helpers ----------
+  const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
+  function rgb(name) { probe.style.color = getComputedStyle(document.documentElement).getPropertyValue(name).trim(); const m = getComputedStyle(probe).color.match(/[\d.]+/g); return m.slice(0, 3).map(Number); }
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const mix = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+  const lmin = Math.log10(TMIN), lmax = Math.log10(TEND);
+  const xOfT = t => S.xlog ? (Math.log10(Math.max(t, TMIN)) - lmin) / (lmax - lmin) : t / TEND;
+  const tOfX = x => S.xlog ? Math.pow(10, lmin + x * (lmax - lmin)) : x * TEND;
+  function sampleAt(t) { const r = S.r; let lo = 0, hi = r.nSamp - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (r.ts[m] <= t) lo = m; else hi = m - 1; } return lo; }
+  function fit(cv) { const b = cv.parentElement.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2); cv.width = Math.round(b.width * d); cv.height = Math.round(b.height * d); const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return [g, b.width, b.height]; }
+  const fmtAge = t => (AGE0 - t / 1000).toFixed(2) + ' Ga';
+  const fmtT = t => t >= 100 ? Math.round(t) + ' Myr' : t >= 10 ? t.toFixed(0) + ' Myr' : t.toFixed(1) + ' Myr';
+  const M = { l: 50, r: 12, t: 60, b: 34 };
+
+  function isoDepth(s, thr) {             // shallowest depth hotter than thr, km (NaN if none)
+    const r = S.r, o = s * r.nStore;
+    for (let i = 0; i < r.nStore; i++) if (r.T[o + i] > thr) {
+      if (i === 0) return 0; const a = r.T[o + i - 1], b = r.T[o + i]; return r.zk[i - 1] + (r.zk[i] - r.zk[i - 1]) * (thr - a) / (b - a);
+    }
+    return NaN;
+  }
+  function drawSection() {
+    const [g, W, Hh] = fit($('sec')), r = S.r, c = S.c; if (!r) return;
+    const pw = Math.max(40, Math.floor(W - M.l - M.r)), ph = Math.max(40, Math.floor(Hh - M.t - M.b));
+    const paper = rgb('--paper'), heat = rgb('--heat'), melt = rgb('--melt'), lid = rgb('--lid'), ink = css('--ink'), mute = css('--mute'), cold = css('--cold'), reef = css('--reef'), rule = css('--rule');
+    const off = document.createElement('canvas'); off.width = pw; off.height = ph; const og = off.getContext('2d'), im = og.createImageData(pw, ph);
+    const rowCell = new Int32Array(ph); { let i = 0; for (let y = 0; y < ph; y++) { const z = (y + 0.5) / ph * S.zmax; while (i < r.nStore - 1 && r.zk[i] + r.dzKm[i] / 2 < z) i++; rowCell[y] = i; } }
+    for (let x = 0; x < pw; x++) {
+      const s = sampleAt(tOfX((x + 0.5) / pw)), o = s * r.nStore;
+      for (let y = 0; y < ph; y++) {
+        const i = rowCell[y], T = r.T[o + i], f = r.phi[o + i]; let col;
+        if (r.zk[i] < r.lidKm) col = mix(paper, lid, 0.55);
+        else { col = mix(paper, heat, Math.min(1, Math.max(0, T / 1500)) * 0.75); if (f > 0.004) col = mix(col, melt, Math.min(1, 0.25 + f / 0.35)); }
+        const q = (y * pw + x) * 4; im.data[q] = col[0]; im.data[q + 1] = col[1]; im.data[q + 2] = col[2]; im.data[q + 3] = 255;
+      }
+    }
+    og.putImageData(im, 0, 0); g.clearRect(0, 0, W, Hh); g.imageSmoothingEnabled = false; g.drawImage(off, M.l, M.t, pw, ph);
+    const X = t => M.l + xOfT(t) * pw, Y = z => M.t + z / S.zmax * ph;
+    g.save(); g.beginPath(); g.rect(M.l, M.t, pw, ph); g.clip();
+    // sheet base
+    g.strokeStyle = mute; g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(M.l, Y(r.lidKm + r.sheetKm)); g.lineTo(M.l + pw, Y(r.lidKm + r.sheetKm)); g.stroke();
+    // reef depth
+    g.strokeStyle = reef; g.lineWidth = 2; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(M.l, Y(r.lidKm + val('zreef'))); g.lineTo(M.l + pw, Y(r.lidKm + val('zreef'))); g.stroke();
+    // isotherms
+    const iso = (thr, dash) => { g.strokeStyle = cold; g.lineWidth = 2; g.setLineDash(dash); g.beginPath(); let pen = false;
+      for (let x = 0; x <= pw; x += 2) { const d = isoDepth(sampleAt(tOfX(x / pw)), thr); if (isNaN(d) || d > S.zmax * 1.5) { pen = false; continue; } pen ? g.lineTo(M.l + x, Y(d)) : g.moveTo(M.l + x, Y(d)); pen = true; } g.stroke(); };
+    iso(770, []); iso(val('Trec'), [6, 4]);
+    // mush above the dike threshold: top and bottom edges
+    const pd = val('phid'); g.strokeStyle = ink; g.lineWidth = 1.8; g.setLineDash([]);
+    for (const edge of [0, 1]) { g.beginPath(); let pen = false;
+      for (let x = 0; x <= pw; x += 2) { const s = sampleAt(tOfX(x / pw)), o = s * r.nStore; let top = -1, bot = -1;
+        for (let i = 0; i < r.nStore; i++) { if (r.zk[i] < r.lidKm || r.zk[i] > r.lidKm + r.sheetKm) continue; if (r.phi[o + i] > pd) { if (top < 0) top = i; bot = i; } }
+        if (top < 0) { pen = false; continue; } const z = edge ? r.zk[bot] + r.dzKm[bot] / 2 : r.zk[top] - r.dzKm[top] / 2; pen ? g.lineTo(M.l + x, Y(z)) : g.moveTo(M.l + x, Y(z)); pen = true; }
+      g.stroke(); }
+    // markers
+    const vline = (t, col, dash, w) => { if (t <= 0) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash); g.beginPath(); g.moveTo(X(t), M.t); g.lineTo(X(t), M.t + ph); g.stroke(); };
+    vline(c.tOpen, ink, [], 3);
+    vline(S.tPlay, mute, [], 1);
+    g.restore(); g.setLineDash([]);
+    // direct labels
+    g.save(); g.font = '600 12px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = ink; g.lineWidth = 3; g.strokeStyle = css('--paper');
+    const lab = (txt, z) => { if (z < S.zmax - 3) { g.strokeText(txt, M.l + pw - 8, Y(z)); g.fillText(txt, M.l + pw - 8, Y(z)); } };
+    lab('melt pool', r.lidKm + r.sheetKm * 0.75); lab('mantle', r.lidKm + r.sheetKm + Math.min(14, (S.zmax - r.lidKm - r.sheetKm) / 2));
+    { const ti = M.l + pw * 0.5, zi = isoDepth(sampleAt(tOfX(0.5)), 770); if (!isNaN(zi) && zi < S.zmax - 6) { g.fillStyle = cold; g.textAlign = 'left'; g.strokeText('770 °C', ti + 6, Y(zi) + 11); g.fillText('770 °C', ti + 6, Y(zi) + 11); }
+      const z2 = isoDepth(sampleAt(tOfX(0.72)), val('Trec')), t2 = M.l + pw * 0.72; if (!isNaN(z2) && z2 < S.zmax - 6) { g.fillStyle = cold; g.textAlign = 'left'; g.strokeText(val('Trec') + ' °C', t2 + 6, Y(z2) + 11); g.fillText(val('Trec') + ' °C', t2 + 6, Y(z2) + 11); } }
+    g.restore();
+    // frame and axes
+    g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(M.l, M.t, pw, ph);
+    g.fillStyle = mute; g.font = '12px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle';
+    const zs = S.zmax <= 70 ? 10 : S.zmax <= 120 ? 20 : 100; for (let z = 0; z <= S.zmax; z += zs) g.fillText(z, M.l - 6, Y(z));
+    g.save(); g.translate(13, M.t + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('depth (km)', 0, 0); g.restore();
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    if (S.xlog) { for (const t of [0.1, 1, 10, 100, 1000]) { g.fillText(t < 1 ? '0.1' : t, X(t), M.t + ph + 5); g.strokeStyle = rule; g.beginPath(); g.moveTo(X(t), M.t + ph); g.lineTo(X(t), M.t + ph + 4); g.stroke(); }
+      g.fillText('millions of years after the impact', M.l + pw / 2, M.t + ph + 19); }
+    else { for (let a = 4.0; a >= 1.5; a -= 0.5) { const t = (AGE0 - a) * 1000; g.fillText(a.toFixed(1), X(t), M.t + ph + 5); } g.fillText('billions of years ago', M.l + pw / 2, M.t + ph + 19); }
+    // top band: reference ages and ensemble
+    g.textBaseline = 'alphabetic'; g.font = '11px Archivo, system-ui, sans-serif';
+    const refs = [[650, 1050, 'lava plains form'], [1450, 1450, "Chang'e-6 lava"]];
+    if (window.ENS) { const e = window.ENS, mx = Math.max(...e.post); g.fillStyle = mute; g.globalAlpha = 0.45;
+      for (let i = 0; i < e.post.length; i++) { const x0 = X(Math.max(e.edges[i], TMIN)), x1 = X(e.edges[i + 1]), h = e.post[i] / mx * 20; g.fillRect(x0, M.t - 1 - h, Math.max(1, x1 - x0 - 0.5), h); }
+      g.globalAlpha = 1; }
+    g.fillStyle = mute; g.strokeStyle = mute; g.lineWidth = 3;
+    refs.forEach(([a, b, lab], j) => { const xa = X(a), xb = Math.max(X(b), xa + 3), y = 10 + 14 * j; g.beginPath(); g.moveTo(xa, y); g.lineTo(xb, y); g.stroke(); const right = xb > M.l + pw - 110; g.textAlign = right ? 'right' : 'left'; g.fillText(lab, right ? xa - 5 : xb + 5, y + 4); });
+    if (c.tOpen > 0) { g.fillStyle = ink; g.font = '700 12px Archivo, system-ui, sans-serif'; const xo = X(c.tOpen); g.textAlign = xo > M.l + pw - 130 ? 'right' : 'left'; g.lineWidth = 4; g.strokeStyle = css('--paper'); g.strokeText(c.censored ? 'still slushy at the end' : 'all three clocks done', xo + (g.textAlign === 'right' ? -5 : 5), M.t + 14); g.fillText(c.censored ? 'still slushy at the end' : 'all three clocks done', xo + (g.textAlign === 'right' ? -5 : 5), M.t + 14); }
+  }
+  function drawProfile() {
+    const [g, W, Hh] = fit($('prof')), r = S.r; if (!r) return;
+    const m = { l: 12, r: 12, t: M.t, b: M.b }, pw = W - m.l - m.r, ph = Hh - m.t - m.b, Tmax = 1800;
+    const ink = css('--ink'), mute = css('--mute'), cold = css('--cold'), melt = css('--melt'), rule = css('--rule'), reef = css('--reef');
+    const X = T => m.l + Math.max(0, Math.min(1, (T + 20) / (Tmax + 20))) * pw, Y = z => m.t + z / S.zmax * ph, s = sampleAt(S.tPlay), o = s * r.nStore;
+    g.clearRect(0, 0, W, Hh); g.save(); g.beginPath(); g.rect(m.l, m.t, pw, ph); g.clip();
+    g.fillStyle = melt; for (let i = 0; i < r.nStore && r.zk[i] < S.zmax + 5; i++) { const f = r.phi[o + i]; if (f > 0.004) { g.globalAlpha = 0.85; g.fillRect(m.l, Y(r.zk[i] - r.dzKm[i] / 2), Math.min(1, f) * pw * 0.5, Math.max(1, Y(r.dzKm[i]) - Y(0) + 0.6)); } } g.globalAlpha = 1;
+    g.strokeStyle = cold; g.lineWidth = 2; g.beginPath(); g.moveTo(X(770), m.t); g.lineTo(X(770), m.t + ph); g.stroke();
+    // solidus: sheet then mantle
+    g.strokeStyle = melt; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); const zb = r.lidKm + r.sheetKm;
+    g.moveTo(X(S.p.TS), Y(r.lidKm)); g.lineTo(X(S.p.TS), Y(zb)); for (let z = zb; z <= S.zmax; z += 2) g.lineTo(X(SPA.katz(z)[0] + S.p.dTsol), Y(z)); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = reef; g.lineWidth = 2; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(m.l, Y(r.lidKm + val('zreef'))); g.lineTo(m.l + pw, Y(r.lidKm + val('zreef'))); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = ink; g.lineWidth = 2.4; g.beginPath(); for (let i = 0; i < r.nStore && r.zk[i] < S.zmax + 5; i++) { const x = X(r.T[o + i]), y = Y(r.zk[i]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+    g.restore(); g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, m.t, pw, ph);
+    g.fillStyle = mute; g.font = '12px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top';
+    for (const T of [0, 500, 1000, 1500]) g.fillText(T, X(T), m.t + ph + 5); g.fillText('temperature (°C)', m.l + pw / 2, m.t + ph + 19);
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = ink; g.font = '700 13px Archivo, system-ui, sans-serif';
+    g.fillText('Temperature ' + words(r.ts[s]) + ' in', m.l, 18); g.fillStyle = mute; g.font = '12px Archivo, system-ui, sans-serif'; g.fillText('red bars: how much melt · dashed red: melting point', m.l, 34);
+    g.font = '11px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = mute; const zs2 = S.zmax <= 70 ? 10 : S.zmax <= 120 ? 20 : 100; for (let z = zs2; z < S.zmax; z += zs2) g.fillText(z + ' km', m.l + pw - 4, Y(z));
+    g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillStyle = cold; g.fillText('770 °C', X(770) + 3, m.t + ph - 3); g.textAlign = 'right'; g.fillText(val('Trec') + ' °C', X(val('Trec')) - 3, m.t + ph - 3); g.textAlign = 'left';
+    g.strokeStyle = cold; g.lineWidth = 1.5; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(X(val('Trec')), m.t); g.lineTo(X(val('Trec')), m.t + ph); g.stroke(); g.setLineDash([]); g.fillStyle = reef; g.fillText('reef', m.l + 4, Y(r.lidKm + val('zreef')) - 2);
+  }
+  function drawStrip() {
+    const [g, W, Hh] = fit($('strip')), r = S.r; if (!r) return;
+    const m = { l: M.l, r: 0, t: 36, b: 10 }, secW = $('sec').parentElement.getBoundingClientRect().width, pw = Math.max(40, Math.floor(secW - M.l - M.r)), ph = Hh - m.t - m.b;
+    const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), rule = css('--rule');
+    const X = t => m.l + xOfT(t) * pw; g.clearRect(0, 0, W, Hh);
+    let vmax = 30; for (let s = 0; s < r.nSamp; s++) vmax = Math.max(vmax, r.Vdike[s] + r.Verupt[s]); vmax = Math.ceil(vmax / 10) * 10; const qmax = 150;
+    const Yq = q => m.t + (1 - Math.min(1, q / qmax)) * ph, Yv = v => m.t + (1 - v / vmax) * ph;
+    g.strokeStyle = rule; g.lineWidth = 1; g.strokeRect(m.l, m.t, pw, ph);
+    const line = (f, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); let pen = false; for (let s = 0; s < r.nSamp; s++) { if (r.ts[s] < (S.xlog ? TMIN : 0)) continue; const x = X(r.ts[s]), y = f(s); pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; } g.stroke(); };
+    line(s => Yq(r.q[s] * 1e3), ink, 1.8); line(s => Yv(r.Vdike[s] + r.Verupt[s]), melt, 2.2);
+    if (S.c.tOpen > 0) { g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.moveTo(X(S.c.tOpen), m.t); g.lineTo(X(S.c.tOpen), m.t + ph); g.stroke(); }
+    g.font = '12px Archivo, system-ui, sans-serif'; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+    g.fillStyle = ink; g.fillText('surface heat flow, 0–' + qmax + ' mW/m²', m.l, 13);
+    g.fillStyle = melt; g.fillText('magma through the sheet, 0–' + vmax + ' km', m.l, 29);
+    g.fillStyle = mute; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(qmax, m.l - 6, m.t + 4); g.fillText('0', m.l - 6, m.t + ph - 2);
+  }
+  // ---------- buoyancy: can magma reach the reef through the sheet below it? ----------
+  const RHO_MANTLE = 3200;
+  function buoyTime(r, zreef) {
+    if (!on('bOn')) return 0;
+    const zTop = r.lidKm + zreef, zBot = r.lidKm + r.sheetKm, rm = val('rhoM'), rs = val('rhoS'); let Hb = 0, last = -1;
+    for (let i = 0; i < r.nStore; i++) if (r.zk[i] >= zTop && r.zk[i] < zBot) Hb += r.dzKm[i];
+    const Dc = ((rs - rm) * Hb + (RHO_MANTLE - rm) * val('head')) / rs;
+    for (let s = 0; s < r.nSamp; s++) { let Dd = 0, o = s * r.nStore; for (let i = 0; i < r.nStore; i++) if (r.zk[i] >= zTop && r.zk[i] < zBot) Dd += r.dzKm[i] * (1 - (1 - 3e-5 * r.T[o + i]) * (1 - 0.07 * r.phi[o + i])); if (Dd > Dc) last = s; }
+    return last < 0 ? 0 : last >= r.nSamp - 1 ? TEND : r.ts[last + 1];
+  }
+  function topFrozen(r, zkm, thr) { let last = -1; for (let s = 0; s < r.nSamp; s++) { const o = s * r.nStore; for (let i = 0; i < r.nStore; i++) if (r.zk[i] >= r.lidKm && r.zk[i] < r.lidKm + zkm && r.phi[o + i] > thr) { last = s; break; } } return last < 0 ? 0 : r.ts[Math.min(last + 1, r.nSamp - 1)]; }
+  const words = t => t <= 0 ? 'at once' : (t >= 1000 ? (t / 1000).toFixed(1) + ' billion years' : t < 1 ? t.toFixed(1) + ' million years' : Math.round(t) + ' million years');
+  function update() {
+    const r = S.r; if (!r) return;
+    const c = S.c = openTime(r, { phi_d: val('phid'), T_rec: val('Trec'), z_reef: val('zreef') });
+    const both = t => t <= 0 ? 'at once' : fmtT(t), t10 = topFrozen(r, 10, val('phid')), through = r.Vdike[r.nSamp - 1] + r.Verupt[r.nSamp - 1];
+    const never = t => t >= TEND * 0.999, ago = t => (AGE0 - t / 1000).toFixed(2) + ' billion years ago', NV = 'not in 3 billion years';
+    $('cDike').textContent = never(c.tRigid) ? NV : words(c.tRigid); $('cCurie').textContent = never(c.tCurie) ? NV : words(c.tCurie); $('cQuiet').textContent = never(c.tCold) ? NV : words(c.tCold);
+    $('cQuietL').textContent = 'The reef is below ' + val('Trec') + ' °C. It is now so cool that only a dike\'s heat can make new iron.';
+    const cl3 = [c.tRigid, c.tCurie, c.tCold], slow = cl3.indexOf(Math.max(...cl3)); ['tile1', 'tile2', 'tile3'].forEach((id, k) => $(id).classList.toggle('first', k === slow));
+    $('cWhich').textContent = c.censored ? 'All three have to finish, and clock ' + (slow + 1) + ' never does with these settings.' : 'All three have to finish. Clock ' + (slow + 1) + ' is the slowest here, so it sets the date.';
+    const A = $('answer'); A.textContent = '';
+    const add = (t, bold) => { const n = bold ? document.createElement('b') : document.createTextNode(t); if (bold) n.textContent = t; A.appendChild(n); };
+    if (c.censored) { add('So with these settings '); add('no dike can leave a mark', true); add(' within 3 billion years of the impact, which is where the model stops.'); }
+    else { add('So the first dike that can leave a mark comes '); add(words(c.tOpen) + ' after the impact', true); add(', ' + ago(c.tOpen) + '.'); }
+    $('rOpen').textContent = c.censored ? NV : words(c.tOpen); $('rOpenS').textContent = c.censored ? 'no dike can leave a mark' : 'first dike that can leave a mark (' + ago(c.tOpen) + ')';
+    $('rTop').textContent = never(t10) ? NV : words(t10); $('rVol').textContent = through < 0.05 ? 'none' : through.toFixed(0) + ' km';
+    $('status').textContent = c.censored ? '' : t10 < c.tOpen * 0.5 ? 'The top freezes long before the bottom.' : 'With these settings even the top is slow to freeze.';
+    $('oTp').textContent = words(S.r.ts[sampleAt(S.tPlay)]) + ' after the impact';
+    agePdf(); drawSection(); drawProfile(); sweepDraw(); ageDraw(); torDraw(); if (EN) { if (!EW) ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); }
+  }
+  // ---------- which settings matter ----------
+  const KN = [['H', 'How deep the melt pool is', 35, 65, v => v + ' km'], ['ks', 'How well the rock carries heat', 1.6, 3.0, v => v.toFixed(1) + ' W/m/K'], ['xres', 'Where the last melt collects', 0.15, 0.9, v => v < 0.5 ? 'near top' : 'at bottom'],
+    ['Th', 'Thorium in the pool', 0.5, 2, v => v + ' ppm'], ['Llid', 'Rubble on top: how thick', 0.2, 3, v => v + ' km'], ['xMantle', 'Melt from the mantle', 0, 1, v => v ? 'on' : 'off'],
+    ['ThM', 'Thorium in the mantle (a rough guide)', 0.02, 0.12, v => v + ' ppm'], ['fres', 'Share of thorium in the last melt', 0.2, 0.8, v => Math.round(v * 100) + '%'], ['phid', 'Clock 1: melt needed to stop a dike', 0.05, 0.40, v => Math.round(v * 100) + '%'],
+    ['zreef', 'Clocks 2 and 3: how deep the reef is', 3, 13, v => v + ' km'], ['Trec', 'Clock 3: how cool the reef must be', 600, 400, v => v + ' °C'], ['Tp', 'Mantle temperature', 1200, 1400, v => v + ' °C'],
+    ['dT160', 'Extra heat left by the impact', 150, 400, v => v + ' °C'], ['eta', 'How stiff the mantle is', 19.5, 20.5, v => v < 20 ? 'soft' : 'stiff']];
+  const TOR = { rows: [], base: null, token: 0, busy: false }; let torTimer = 0;
+  function torSchedule() { clearTimeout(torTimer); TOR.token++; TOR.stale = true; $('torStatus').textContent = 'Settings changed. Working it out again…'; torDraw(); torTimer = setTimeout(torRun, 500); }
+  function torRun() {
+    const tok = TOR.token, opts = runOpts(true), cl = { phi_d: val('phid'), T_rec: val('Trec'), z_reef: val('zreef') }, jobs = [[null, null, 0]];
+    const rng = k => k[0] === 'xMantle' ? [0, 1] : k[2] > k[3] ? [Math.max(k[2], val(k[0])), Math.min(k[3], val(k[0]))] : [Math.min(k[2], val(k[0])), Math.max(k[3], val(k[0]))];
+    for (const k of KN) { const [lo, hi] = rng(k); jobs.push([k, lo, 0]); jobs.push([k, hi, 1]); }
+    const rows = KN.map(k => ({ k, t: [NaN, NaN], v: rng(k) })); let j = 0, base = NaN; TOR.busy = true; $('torStatus').textContent = 'Testing each setting…';
+    const one = (k, v) => { const o = Object.assign({}, opts), ov = {}, c2 = Object.assign({}, cl); if (k) { if (k[0] === 'xMantle') { o.migr = v; o.upwell = v; } else if (k[0] === 'Trec') c2.T_rec = v; else if (k[0] === 'zreef') c2.z_reef = v; else { ov[k[0]] = v; if (k[0] === 'phid') c2.phi_d = v; } }
+      return openTimeWith(params(ov), o, c2); };
+    const step = () => { if (tok !== TOR.token) return; const [k, v, side] = jobs[j]; const t = one(k, v); if (!k) base = t; else rows[KN.indexOf(k)].t[side] = t; j++;
+      if (j < jobs.length) { if (j % 4 === 0) { TOR.rows = rows.filter(q => !isNaN(q.t[0]) && !isNaN(q.t[1])); TOR.base = base; TOR.stale = false; torDraw(); } setTimeout(step, 0); }
+      else { TOR.rows = rows.slice().sort((a, b) => Math.abs(b.t[1] - b.t[0]) - Math.abs(a.t[1] - a.t[0])); TOR.base = base; TOR.busy = false; TOR.stale = false; const top = TOR.rows.find(q => q.k[0] !== 'ThM');
+        $('torStatus').textContent = 'What matters most here: ' + top.k[1].toLowerCase().replace(' (a rough guide)', '') + '. The low and high values are our best guess at the likely range. They are written at the ends of each bar. The pale bar is thorium in the mantle, which the model handles crudely.'; torDraw(); } };
+    setTimeout(step, 0);
+  }
+  function torDraw() {
+    const cv = $('tor'), n = Math.max(TOR.rows.length, 1), RH = 46, m = { l: 14, r: 14, t: 30, b: 8 }, Hpx = m.t + n * RH + m.b, wCss = cv.parentElement.getBoundingClientRect().width, d = Math.min(window.devicePixelRatio || 1, 2);
+    cv.style.height = Hpx + 'px'; cv.width = Math.round(wCss * d); cv.height = Math.round(Hpx * d); const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0);
+    const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), rule = css('--rule'), pw = wCss - m.l - m.r; g.clearRect(0, 0, wCss, Hpx); TOR.hit = []; g.globalAlpha = TOR.stale ? 0.35 : 1; const GA = TOR.stale ? 0.35 : 1;
+    if (!TOR.rows.length || TOR.base === null) { g.fillStyle = mute; g.font = '13px Archivo, system-ui, sans-serif'; g.fillText('Testing each setting…', m.l, 22); return; }
+    let tmax = 400; for (const q of TOR.rows) tmax = Math.max(tmax, Math.min(TEND, q.t[0]), Math.min(TEND, q.t[1])); tmax = Math.min(TEND, Math.ceil(tmax * 1.08 / 250) * 250);
+    const X = t => m.l + Math.min(1, Math.max(0, t / tmax)) * pw; g.font = '12px Archivo, system-ui, sans-serif'; g.textBaseline = 'alphabetic';
+    g.fillStyle = mute; g.strokeStyle = rule; g.lineWidth = 1; const stepA = tmax <= 500 ? 0.1 : tmax <= 1500 ? 0.25 : 0.5; let lastX = -1e9;
+    for (let a = Math.floor(AGE0 / stepA) * stepA; a >= AGE0 - tmax / 1000 - 1e-9; a -= stepA) { const x = X((AGE0 - a) * 1000); g.beginPath(); g.moveTo(x, m.t - 4); g.lineTo(x, Hpx - m.b); g.stroke(); const lb = Math.round((AGE0 - a) * 1000); if (x < m.l + 30) { g.textAlign = 'left'; g.fillText('impact', x, 14); lastX = x + 40; } else if (x - 60 > lastX && x < m.l + pw - 20) { g.textAlign = 'center'; g.fillText(lb + ' million years', x, 14); lastX = x + 60; } }
+    TOR.rows.forEach((q, i) => { const y = m.t + i * RH, a = Math.min(q.t[0], q.t[1]), b = Math.max(q.t[0], q.t[1]), loLeft = q.t[0] <= q.t[1], xa = X(a), xb = Math.max(X(b), xa + 3);
+      g.fillStyle = ink; g.font = '600 14px Archivo, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(q.k[1], m.l, y + 16);
+      g.fillStyle = mute; g.font = '12px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; const span = Math.round(b - a); g.fillText(a >= TEND * 0.999 ? 'never, either way' : b >= TEND * 0.999 ? 'up to never' : span < 1 ? 'no change' : (pw < 520 ? '' : 'moves it ') + (span >= 100 ? Math.round(span / 10) * 10 : span) + (pw < 520 ? ' million' : ' million years'), m.l + pw, y + 16);
+      g.fillStyle = ink; g.globalAlpha = (q.k[0] === 'ThM' ? 0.3 : 0.85) * GA; g.fillRect(xa, y + 22, xb - xa, 14); g.globalAlpha = GA;
+      g.font = '12px Archivo, system-ui, sans-serif'; const la = q.k[4](loLeft ? q.v[0] : q.v[1]), lb = q.k[4](loLeft ? q.v[1] : q.v[0]), wa = g.measureText(la).width, wb = g.measureText(lb).width;
+      g.fillStyle = mute; if (xa - wa - 6 > m.l) { g.textAlign = 'right'; g.fillText(la, xa - 5, y + 33); } else { g.fillStyle = css('--bg'); g.textAlign = 'left'; if (xb - xa > wa + wb + 16) g.fillText(la, xa + 4, y + 33); }
+      g.fillStyle = mute; if (xb + wb + 6 < m.l + pw) { g.textAlign = 'left'; g.fillText(lb, xb + 5, y + 33); } else { g.fillStyle = css('--bg'); g.textAlign = 'right'; g.fillText(lb, xb - 4, y + 33); }
+      TOR.hit.push([y, y + RH, q.k[0]]); });
+    g.globalAlpha = 1; const xb0 = X(TOR.base); g.strokeStyle = melt; g.lineWidth = 2.5; g.beginPath(); g.moveTo(xb0, m.t - 2); g.lineTo(xb0, Hpx - m.b); g.stroke();
+  }
+  $('tor').addEventListener('click', ev => { if (!TOR.hit) return; const b = $('tor').getBoundingClientRect(), y = ev.clientY - b.top; const h = TOR.hit.find(q => y >= q[0] && y < q[1]); if (!h) return;
+    const el = $(h[2]); const dt = el.closest('details'); if (dt) dt.open = true; const box = el.closest('.ctl') || el; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); el.focus({ preventScroll: true }); });
+  // ---------- against thickness ----------
+  const SW = { curves: [], busy: false }, SWCOL = ['--ink', '--melt', '--cold', '--reef', '--mute'], SWH = []; for (let h = 20; h <= 80; h += 5) SWH.push(h);
+  function sweepLabel() {
+    const mant = on('xMig') || on('xUp');
+    const xr = val('xres'); return 'last melt ' + (xr <= 0.3 ? 'near the top' : xr >= 0.75 ? 'near the bottom' : 'in the middle') + '; thorium ' + val('Th').toFixed(1) + ' ppm; ' + (mant ? 'mantle thorium: ' + (val('sweep') > 0 ? 'plenty, then swept away' : val('ThM') >= 0.08 ? 'plenty, and it stays' : 'little') : 'nothing rising from below')
+      + (val('ks') !== 2.3 ? '; rock carries heat ' + val('ks').toFixed(1) : '') + (val('Llid') !== 0.9 ? '; rubble ' + val('Llid').toFixed(1) + ' km' : '') + (val('phid') !== 0.15 ? '; dike stopped above ' + Math.round(val('phid') * 100) + '% melt' : '');
+  }
+  function sweepKey() {
+    const k = $('swKey'); k.textContent = '';
+    SW.curves.forEach(cv => { const sp = document.createElement('span'), i = document.createElement('i'); i.className = 'sw'; i.style.background = 'var(' + cv.col + ')'; sp.appendChild(i); sp.appendChild(document.createTextNode(cv.label)); k.appendChild(sp); });
+  }
+  function sweepAdd() {
+    SW.started = true; if (SW.busy) return; if (SW.curves.length >= SWCOL.length) { $('swStatus').textContent = 'Five curves is the limit. Clear to start again.'; return; }
+    const used = SW.curves.map(c => c.col), col = SWCOL.find(c => !used.includes(c)), cv = { col, label: sweepLabel(), H: [], t: [] }, opts = runOpts(true), cl = { phi_d: val('phid'), T_rec: val('Trec'), z_reef: val('zreef') };
+    const ps = SWH.map(h => params({ H: h })); SW.curves.push(cv); SW.busy = true; sweepKey(); let j = 0;
+    const step = () => { cv.H.push(SWH[j]); cv.t.push(openTimeWith(ps[j], opts, cl)); j++; $('swStatus').textContent = 'Running ' + j + ' of ' + SWH.length + '…'; sweepDraw();
+      if (j < SWH.length) setTimeout(step, 0); else { SW.busy = false; $('swStatus').textContent = 'Each curve keeps the settings it was made with. The red ring shows your settings now.'; } };
+    setTimeout(step, 20);
+  }
+  function sweepDraw() {
+    const [g, W, Hh] = fit($('sw')), m = { l: 50, r: 14, t: 16, b: 38 }, pw = W - m.l - m.r, ph = Hh - m.t - m.b, A0 = 4.3, A1 = 1.25;
+    const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), rule = css('--rule');
+    const X = h => m.l + (h - 20) / 60 * pw, Y = t => m.t + Math.min(1, Math.max(0, (A0 - (AGE0 - Math.min(t, TEND) / 1000)) / (A0 - A1))) * ph;
+    g.clearRect(0, 0, W, Hh); g.font = '12px Archivo, system-ui, sans-serif';
+    g.fillStyle = mute; g.globalAlpha = 0.16; g.fillRect(m.l, Y(650), pw, Y(1050) - Y(650)); g.globalAlpha = 1;
+    g.strokeStyle = mute; g.lineWidth = 1.2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(m.l, Y(690)); g.lineTo(m.l + pw, Y(690)); g.moveTo(X(50), m.t); g.lineTo(X(50), m.t + ph); g.stroke(); g.setLineDash([]);
+    g.fillStyle = mute; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.textAlign = 'left'; g.fillText('Moon\u2019s field fades after this', m.l + 6, Y(690) - 3); g.textBaseline = 'top'; g.fillText('lava plains form', m.l + 6, Y(690) + 5);
+    g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText('one impact simulation: 50 km', X(50) + 5, m.t + ph - 5);
+    g.textAlign = 'right'; g.textBaseline = 'middle'; for (let a = 4.0; a >= 1.5; a -= 0.5) { g.fillText(a.toFixed(1), m.l - 6, Y((AGE0 - a) * 1000)); g.strokeStyle = rule; g.beginPath(); g.moveTo(m.l, Y((AGE0 - a) * 1000)); g.lineTo(m.l + 4, Y((AGE0 - a) * 1000)); g.stroke(); }
+    g.save(); g.translate(13, m.t + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('first dike that can leave a mark (billions of years ago)', 0, 0); g.restore();
+    g.textAlign = 'center'; g.textBaseline = 'top'; for (let h = 20; h <= 80; h += 10) g.fillText(h, X(h), m.t + ph + 5); g.fillText('how deep the melt pool was (km)', m.l + pw / 2, m.t + ph + 20);
+    for (const cv of SW.curves) { const col = css(cv.col); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.4; g.beginPath(); cv.H.forEach((h, k) => { k ? g.lineTo(X(h), Y(cv.t[k])) : g.moveTo(X(h), Y(cv.t[k])); }); g.stroke();
+      cv.H.forEach((h, k) => { g.beginPath(); g.arc(X(h), Y(cv.t[k]), 3, 0, 6.3); cv.t[k] >= TEND * 0.999 ? g.stroke() : g.fill(); }); }
+    if (S.c) { const cx = Math.max(m.l, Math.min(m.l + pw, X(val('H')))), cy = Y(S.c.tOpen); g.strokeStyle = melt; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 8, 0, 6.3); g.stroke(); }
+    g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, m.t, pw, ph);
+    if (!SW.curves.length && !SW.started) { g.fillStyle = mute; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Working out the first curve…', m.l + pw / 2, m.t + ph * 0.3); }
+  }
+  // ---------- when are the anomalies from (this column) ----------
+  const SUP = ['sMod', 'sMare', 's3d', 'sSteady'], TV = []; for (let j = 0; j <= 48; j++) TV.push(j * 62.5);
+  const mareCurve = sh => [[4.25, sh], [3.75, sh], [3.6, 1], [3.2, 1], [3.0, 0.25], [2.6, 0.15], [2.5, 0.35], [2.2, 0.35], [2.1, 0]];
+  const CURVES = { sMare: mareCurve(0.3), s3d: [[3.9, 0], [3.6, 1], [2.6, 0.25], [2.4, 0.35], [1.9, 0]], sSteady: [[4.25, 1], [2.2, 1], [2.19, 0]] };
+  const curve = (pts, age) => { if (age >= pts[0][0] || age <= pts[pts.length - 1][0]) return age === pts[0][0] ? pts[0][1] : 0; for (let j = 0; j < pts.length - 1; j++) if (age <= pts[j][0] && age >= pts[j + 1][0]) return pts[j][1] + (pts[j + 1][1] - pts[j][1]) * (pts[j][0] - age) / (pts[j][0] - pts[j + 1][0]); return 0; };
+  const erf = x => { const s = x < 0 ? -1 : 1, a = Math.abs(x), t = 1 / (1 + 0.3275911 * a); return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a)); };
+  const fieldB = age => age > 3.56 ? 50 : age > 3.1 ? 50 - 42 * (3.56 - age) / 0.46 : 8;
+  const detect = age => 0.5 * (1 + erf(Math.log(fieldB(age) / 41) / 0.95 / Math.SQRT2));   // reef needs a median 41 uT (16-84%: 16-107), lognormal
+  const which = ids => ids.find(id => on(id));
+  let AG = null;
+  function agePdf() {
+    const r = S.r, nb = TV.length - 1, sup = which(SUP), p = new Float64Array(nb), Sc = new Float64Array(nb), tb = buoyTime(r, val('zreef')), to = Math.max(S.c.tOpen, tb); CURVES.sMare = mareCurve(val('shelf'));
+    const Vat = t => { const s = sampleAt(t); return r.Vdike[s] + r.Verupt[s]; };
+    let tot = 0; for (let k = 0; k < nb; k++) { const a = TV[k], b = TV[k + 1], mid = AGE0 - 0.5 * (a + b) / 1000, f = b <= to ? 0 : (b - Math.max(a, to)) / (b - a);
+      Sc[k] = sup === 'sMod' ? Math.max(Vat(b) - Vat(a), 0) : curve(CURVES[sup], mid); p[k] = f * Sc[k] * (on('fW') ? detect(mid) : 1); tot += p[k]; }
+    const any = tot > 1e-9; if (any) for (let k = 0; k < nb; k++) p[k] /= tot;
+    const q = qs => { let c = 0; for (let k = 0; k < nb; k++) { if (c + p[k] >= qs) return TV[k] + (TV[k + 1] - TV[k]) * (qs - c) / Math.max(p[k], 1e-12); c += p[k]; } return TV[nb]; };
+    const cum = tt => { let c = 0; for (let k = 0; k < nb; k++) { if (TV[k + 1] <= tt) c += p[k]; else { c += p[k] * Math.max(0, (tt - TV[k]) / (TV[k + 1] - TV[k])); break; } } return c; };
+    AG = { p, S: Sc, sup, any, to, dense: tb >= TEND * 0.999, q16: Math.max(q(0.16), to), q50: Math.max(q(0.5), to), q84: Math.max(q(0.84), to) };
+    $('aMed').textContent = any ? (AGE0 - AG.q50 / 1000).toFixed(2) : 'none'; $('aNote').textContent = AG.dense ? 'With these densities the magma is too heavy to rise through the frozen pool, so no dike gets through.' : !any ? 'No magma arrives after the clocks have finished, so there are no dikes to date.' : ''; $('aRange').textContent = any ? (AGE0 - AG.q16 / 1000).toFixed(2) + ' to ' + (AGE0 - AG.q84 / 1000).toFixed(2) : '–';
+    $('aStrong').textContent = any ? Math.round(100 * cum((AGE0 - 3.56) * 1000)) + '%' : '–'; $('aWeak').textContent = any ? Math.round(100 * (1 - cum((AGE0 - 3.1) * 1000))) + '%' : '–';
+    $('orhoM').textContent = val('rhoM') + ' kg/m³'; $('orhoS').textContent = val('rhoS') + ' kg/m³'; $('ohead').textContent = val('head') + ' km'; $('oshelf').textContent = Math.round(100 * val('shelf')) + '% of peak';
+  }
+  function ageDraw() {
+    if (!AG) return; const [g, W, Hh] = fit($('ag')), m = { l: 14, r: 14, t: 26, b: 36 }, pw = W - m.l - m.r, ph = Hh - m.t - m.b, nb = TV.length - 1, A0 = 4.3, A1 = 1.2;
+    const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), cold = css('--cold'), X = age => m.l + (A0 - age) / (A0 - A1) * pw;
+    g.clearRect(0, 0, W, Hh); let mx = 1e-9, sx = 1e-9; for (let k = 0; k < nb; k++) { mx = Math.max(mx, AG.p[k]); sx = Math.max(sx, AG.S[k]); }
+    g.font = '12px Archivo, system-ui, sans-serif'; g.textBaseline = 'top';
+    for (const [age, lab, al] of [[3.56, 'strong field', 'right'], [3.1, 'weak field', 'left']]) { g.strokeStyle = mute; g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(age), m.t); g.lineTo(X(age), m.t + ph); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = al; g.fillText(lab, X(age) + (al === 'right' ? -5 : 5), 6); }
+    if (AG.any) for (let k = 0; k < nb; k++) { const a = AGE0 - TV[k] / 1000, b = AGE0 - TV[k + 1] / 1000; if (b < A1) continue; const inr = TV[k + 1] > AG.q16 && TV[k] < AG.q84, hh = AG.p[k] / mx * ph;
+      g.fillStyle = ink; g.globalAlpha = inr ? 0.85 : 0.3; g.fillRect(X(a) + 0.5, m.t + ph - hh, Math.max(1, X(b) - X(a) - 1), hh); } g.globalAlpha = 1;
+    if (AG.sup !== 'sMod') { g.strokeStyle = cold; g.lineWidth = 2; g.beginPath(); for (let k = 0; k < nb; k++) { const age = AGE0 - 0.5 * (TV[k] + TV[k + 1]) / 1000, y = m.t + ph - AG.S[k] / sx * ph * 0.6; k ? g.lineTo(X(age), y) : g.moveTo(X(age), y); } g.stroke();
+      g.fillStyle = cold; g.textAlign = 'right'; g.fillText('blue: when magma arrives (assumed)', m.l + pw - 4, m.t + 4); }
+    const xo = X(AGE0 - Math.min(AG.to, TEND) / 1000); g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.moveTo(xo, m.t); g.lineTo(xo, m.t + ph); g.stroke(); g.fillStyle = ink; g.font = '700 12px Archivo, system-ui, sans-serif'; g.textAlign = xo > m.l + pw - 150 ? 'right' : 'left'; g.lineWidth = 4; g.strokeStyle = css('--paper'); { const tx = AG.to >= TEND * 0.999 ? 'never' : 'dikes can pass from here', px = xo + (g.textAlign === 'right' ? -6 : 6); g.strokeText(tx, px, m.t + 22); g.fillText(tx, px, m.t + 22); }
+    if (AG.any) { const xm = X(AGE0 - AG.q50 / 1000); g.strokeStyle = melt; g.lineWidth = 3; g.beginPath(); g.moveTo(xm, m.t + 40); g.lineTo(xm, m.t + ph); g.stroke(); g.fillStyle = melt; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = css('--paper'); g.strokeText('typical', xm + 6, m.t + 42); g.fillText('typical', xm + 6, m.t + 42); }
+    else { g.fillStyle = mute; g.font = '12px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('No dikes get through with these settings.', m.l + pw / 2, m.t + ph * 0.45); }
+    g.font = '12px Archivo, system-ui, sans-serif'; g.strokeStyle = ink; g.lineWidth = 1.2; g.beginPath(); g.moveTo(m.l, m.t + ph); g.lineTo(m.l + pw, m.t + ph); g.stroke();
+    g.fillStyle = mute; g.textAlign = 'center'; for (const a of [4, 3.5, 3, 2.5, 2, 1.5]) { g.fillText(a.toFixed(1), X(a), m.t + ph + 5); g.beginPath(); g.moveTo(X(a), m.t + ph); g.lineTo(X(a), m.t + ph + 4); g.stroke(); }
+    g.fillText('billions of years ago · dark bars: middle two-thirds', m.l + pw / 2, m.t + ph + 20);
+  }
+  // ---------- many pools at once ----------
+  // sample, age (billion years), age error, field (µT), error, kind: 'low' older methods, 'high' modern, 'ce6' Chang'e-6, 'lim' upper limit only
+  const FIELD = [['10020', 3.72, 0.05, 47, 12, 'high'], ['10049', 3.56, 0.10, 71, 21, 'high'], ['10017', 3.56, 0.10, 78, 26, 'high'], ['62235', 3.90, 0.10, 55, 25, 'low'], ['60015', 3.85, 0.15, 40, 20, 'low'], ['70017', 3.70, 0.10, 50, 25, 'low'],
+    ['15597', 3.30, 0.10, 10, 5, 'high'], ['12022', 3.10, 0.10, 6, 4, 'high'], ['15498', 2.00, 0.50, 5, 2, 'high'], ['15465', 1.48, 0.30, 1, 0.8, 'lim'], ['15015', 1.00, 0.30, 0.5, 0.4, 'lim'], ['CE6', 2.80, 0.05, 13, 8, 'ce6'], ['CE5', 2.00, 0.10, 3, 2, 'high']];
+  const EN = window.POOLS || null, BEL = [['bH', 0, false, v => v + ' km'], ['bks', 1, false, v => (+v).toFixed(2) + ' W/m/K'], ['bx', 2, false, v => v <= 0.3 ? 'near the top' : v >= 0.75 ? 'near the bottom' : 'in the middle'], ['bTh', 3, true, v => (+v).toFixed(2) + ' ppm']];
+  const SIG = [0, 0.25, 0.10]; let EW = null, EDATE = null, ESTAT = null;
+  function ensWeigh() {
+    if (!EN) return; const n = EN.length; EW = new Float64Array(n); EDATE = new Float64Array(n); let sw = 0, sw2 = 0;
+    const bel = BEL.map(([id, col, lg]) => { const s = SIG[+$(id + 's').value], lo = +$(id).min, hi = +$(id).max, f = x => lg ? Math.log(x) : x; return { col, f, mu: f(val(id)), sd: s * (f(hi) - f(lo)) }; });
+    const ok = [on('eS0'), on('eS1'), on('eS2')];
+    for (let i = 0; i < n; i++) { const r = EN[i]; let w = ok[r[7]] ? 1 : 0; for (const b of bel) if (b.sd > 0) { const z = (b.f(r[b.col]) - b.mu) / b.sd; w *= Math.exp(-0.5 * z * z); } EW[i] = w; sw += w; sw2 += w * w; EDATE[i] = Math.max(r[15], r[16], r[17]); }
+    const idx = Array.from({ length: n }, (_, i) => i).sort((a, b) => EDATE[a] - EDATE[b]); const q = p => { let c = 0; for (const i of idx) { c += EW[i]; if (c >= p * sw) return EDATE[i]; } return TEND; };
+    let strong = 0, never = 0; for (let i = 0; i < n; i++) { if (EDATE[i] <= (AGE0 - 3.56) * 1000) strong += EW[i]; if (EDATE[i] >= TEND * 0.999) never += EW[i]; }
+    ESTAT = { sw, ess: sw > 0 ? sw * sw / sw2 : 0, q16: q(0.16), q50: q(0.5), q84: q(0.84), strong: strong / Math.max(sw, 1e-12), never: never / Math.max(sw, 1e-12) };
+    const nv = t => t >= TEND * 0.999, ag = t => nv(t) ? 'never' : (AGE0 - t / 1000).toFixed(2);
+    $('eMed').textContent = sw <= 0 ? '–' : nv(ESTAT.q50) ? 'never' : words(ESTAT.q50); $('eRange').textContent = sw <= 0 ? '–' : nv(ESTAT.q16) ? 'never' : Math.round(ESTAT.q16).toLocaleString('en-US') + (nv(ESTAT.q84) ? ' or later' : ' to ' + Math.round(ESTAT.q84).toLocaleString('en-US'));
+    $('eStrong').textContent = sw <= 0 ? '–' : Math.round(100 * ESTAT.strong) + '%'; $('eNever').textContent = sw <= 0 ? '–' : Math.round(100 * ESTAT.never) + '%';
+    $('eStatus').textContent = sw <= 0 ? 'No pools are allowed. Turn a thorium story back on.' : (nv(ESTAT.q50) ? '' : 'Middle pool: ' + ag(ESTAT.q50) + ' billion years ago. ') + (ESTAT.ess > n - 1 ? 'No beliefs set: all ' + n + ' pools count the same.' : 'About ' + Math.round(ESTAT.ess) + ' of the ' + n + ' pools fit your beliefs well.') + (ESTAT.ess < 100 ? ' That is few, so the numbers are rough. Loosen a belief for a steadier answer.' : '');
+    for (const [id, , , f] of BEL) { const off = $(id + 's').value === '0'; $('o' + id).textContent = off ? 'anything' : f(val(id)); $(id).closest('.ctl').classList.toggle('off', off); }
+  }
+  function fieldDraw() {
+    if (!EN || !ESTAT) return; const [g, W, Hh] = fit($('fld')), m = { l: 46, r: 14, t: 14, b: 38 }, pw = W - m.l - m.r, phAll = Hh - m.t - m.b, gap = 26, ph = Math.round((phAll - gap) * 0.6), PH = phAll - gap - ph, yS = m.t + ph + gap, A0 = 4.4, A1 = 0.6, BM = 110, nar = W < 560;
+    const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), cold = css('--cold'), reef = css('--reef'), rule = css('--rule'), paper = css('--paper'); const X = a => m.l + (A0 - a) / (A0 - A1) * pw, Y = b => m.t + (1 - b / BM) * ph;
+    g.clearRect(0, 0, W, Hh); g.font = '12px Archivo, system-ui, sans-serif';
+    for (const [age, lab, al] of [[3.56, nar ? 'strong field' : 'field strong before this', 'right'], [3.1, nar ? 'weak field' : 'field weak after this', 'left']]) { g.strokeStyle = mute; g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(age), m.t); g.lineTo(X(age), yS + PH); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = al; g.textBaseline = 'top'; g.fillText(lab, X(age) + (al === 'right' ? -5 : 5), m.t + 3); }
+    const seen = {}; for (const [nm, age, ea, b, eb, q] of FIELD) { const k = age.toFixed(2), sh = (seen[k] = (seen[k] || 0) + 1) > 1 ? 0.03 : 0, col = q === 'low' ? melt : q === 'ce6' ? reef : cold, x = X(age - sh), y = Y(b); g.strokeStyle = col; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(x, Y(Math.min(BM, b + eb))); g.lineTo(x, Y(Math.max(0, b - eb))); g.moveTo(Math.max(m.l, X(age + ea)), y); g.lineTo(Math.min(m.l + pw, X(age - ea)), y); g.stroke();
+      g.beginPath(); g.arc(x, y, q === 'ce6' ? 7 : 5, 0, 6.3); if (q === 'lim') { g.fillStyle = paper; g.fill(); g.lineWidth = 2; g.strokeStyle = col; g.stroke(); } else { g.fillStyle = col; g.fill(); g.strokeStyle = paper; g.lineWidth = 1.5; g.stroke(); } }
+    // lower strip: share of pools whose clocks finish at each date
+    const nb = nar ? 48 : 76, wd = (A0 - A1) / nb, hp = new Float64Array(nb), hq = new Float64Array(nb); let sp = 0, late = 0;
+    for (let i = 0; i < EN.length; i++) { sp += EW[i]; if (EDATE[i] >= TEND * 0.999) continue; const a = AGE0 - EDATE[i] / 1000, k = Math.floor((A0 - a) / wd); if (k >= nb) { late += EW[i]; continue; } if (k < 0) continue; hp[k] += EW[i]; hq[k] += 1; }
+    let mx = 1e-12; for (let k = 0; k < nb; k++) { hp[k] /= Math.max(sp, 1e-12); hq[k] /= EN.length; mx = Math.max(mx, hp[k], hq[k]); }
+    for (let k = 0; k < nb; k++) { const x0 = X(A0 - k * wd), x1 = X(A0 - (k + 1) * wd), t0 = (AGE0 - (A0 - k * wd)) * 1000, t1 = t0 + wd * 1000, inr = t1 > ESTAT.q16 && t0 < ESTAT.q84; g.fillStyle = ink; g.globalAlpha = inr ? 0.85 : 0.35; const hh = hp[k] / mx * (PH - 4); g.fillRect(x0 + 0.5, yS + PH - hh, Math.max(1, x1 - x0 - 1), hh); } g.globalAlpha = 1;
+    g.strokeStyle = mute; g.lineWidth = 1.5; g.beginPath(); for (let k = 0; k < nb; k++) { const x0 = X(A0 - k * wd), x1 = X(A0 - (k + 1) * wd), y = yS + PH - hq[k] / mx * (PH - 4); k ? g.lineTo(x0, y) : g.moveTo(x0, y); g.lineTo(x1, y); } g.stroke();
+    const xi = X(AGE0); g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xi, m.t); g.lineTo(xi, yS + PH); g.stroke(); g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'top'; g.lineWidth = 4; g.strokeStyle = paper; g.strokeText('impact', xi + 4, nar ? m.t + ph - 30 : m.t + 20); g.fillText('impact', xi + 4, nar ? m.t + ph - 30 : m.t + 20);
+    if (ESTAT.sw > 0 && ESTAT.q50 < TEND * 0.999) { const xm = X(AGE0 - ESTAT.q50 / 1000); g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.moveTo(xm, yS - 14); g.lineTo(xm, yS + PH); g.stroke(); }
+    g.fillStyle = ink; g.font = '700 12px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillText(nar ? 'share of pools ready at each date' : 'share of pools ready at each date (thick line: the middle pool)', m.l + pw - 6, yS + 4);
+    g.font = '12px Archivo, system-ui, sans-serif'; g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, m.t, pw, ph); g.strokeRect(m.l, yS, pw, PH); g.fillStyle = mute; g.textAlign = 'center'; g.textBaseline = 'top'; for (let a = 4; a >= A1 + 0.2; a -= (nar ? 1 : 0.5)) g.fillText(a.toFixed(1), X(a), yS + PH + 5); g.fillText('billions of years ago', m.l + pw / 2, yS + PH + 20);
+    g.textAlign = 'right'; g.textBaseline = 'middle'; for (const b of [0, 50, 100]) g.fillText(b, m.l - 6, Y(b)); g.save(); g.translate(13, m.t + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(nar ? 'field (µT)' : 'strength of the field (µT)', 0, 0); g.restore();
+  }
+  const CV = [['pool depth (km)', r => r[0], 20, 80, [20, 50, 80], 'depth'], ['rock carries heat (W/m/K)', r => r[1], 1.6, 3.0, [1.6, 2.3, 3.0], 'heat'], ['where the last melt collects', r => r[2], 0.1, 1, [0.1, 1], 'last melt'], ['thorium (ppm)', r => Math.log10(r[3]), Math.log10(0.3), Math.log10(2.5), [0.3, 1, 2.5], 'thorium'],
+    ['earliest mark (million years)', (r, i) => Math.log10(Math.max(10, Math.min(TEND, EDATE[i]))), 1, Math.log10(TEND), [10, 100, 1000], 'first mark']];
+  function depDraw() {
+    if (!EN || !EW) return; const cv = $('dep'), wCss = cv.parentElement.getBoundingClientRect().width, per = wCss < 620 ? 2 : 4, rows = 4 / per, ml = 50, mb = 40, cw = Math.floor((wCss - ml - 8) / per), chh = Math.min(cw, 230), Hpx = rows * (chh + mb) + 8, d = Math.min(window.devicePixelRatio || 1, 2);
+    cv.style.height = Hpx + 'px'; cv.width = Math.round(wCss * d); cv.height = Math.round(Hpx * d); const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, wCss, Hpx);
+    const ink = css('--ink'), mute = css('--mute'), rule = css('--rule'), n = EN.length, yc = CV[4]; let wmax = 1e-12; for (let i = 0; i < n; i++) wmax = Math.max(wmax, EW[i]);
+    for (let c = 0; c < 4; c++) { const cc = CV[c], lg = c === 3, x0 = ml + (c % per) * cw + 4, y0 = 8 + Math.floor(c / per) * (chh + mb), w = cw - 12, hh = chh; g.strokeStyle = rule; g.lineWidth = 1; g.strokeRect(x0, y0, w, hh); g.fillStyle = ink;
+      for (let i = 0; i < n; i++) { const a = EW[i] / wmax; if (a < 0.03) continue; const fx = (cc[1](EN[i], i) - cc[2]) / (cc[3] - cc[2]), fy = (yc[1](EN[i], i) - yc[2]) / (yc[3] - yc[2]); g.globalAlpha = Math.min(0.8, 0.1 + 0.6 * a); g.fillRect(x0 + fx * (w - 2), y0 + (1 - fy) * (hh - 2), 2, 2); } g.globalAlpha = 1;
+      g.fillStyle = mute; g.font = '11px Archivo, system-ui, sans-serif'; g.textBaseline = 'top'; for (const t of cc[4]) { const f = ((lg ? Math.log10(t) : t) - cc[2]) / (cc[3] - cc[2]); g.textAlign = f < 0.08 ? 'left' : f > 0.92 ? 'right' : 'center'; g.fillText(c === 2 ? (t < 0.5 ? 'top' : 'bottom') : t, x0 + f * w, y0 + hh + 3); }
+      g.fillStyle = ink; g.font = '600 12px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(cc[0], x0 + w / 2, y0 + hh + 18, w);
+      if (c % per === 0) { g.fillStyle = mute; g.font = '11px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; for (const [t, lab] of [[10, '10'], [100, '100'], [1000, '1,000'], [TEND, 'never']]) { const f = (Math.log10(t) - yc[2]) / (yc[3] - yc[2]); g.textBaseline = f > 0.92 ? 'top' : f < 0.08 ? 'bottom' : 'middle'; g.fillText(lab, x0 - 4, y0 + (1 - f) * hh); }
+        g.save(); g.translate(10, y0 + hh / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = ink; g.fillText('million years', 0, 0); g.restore(); } }
+  }
+  function cornerDraw() {
+    if (!EN || !EW || !$('pairs').open) return; const cv = $('cor'), wCss = cv.parentElement.getBoundingClientRect().width, nv = CV.length, ml = 50, mb = 44, cell = Math.floor((wCss - ml - 6) / nv), Hpx = cell * nv + mb + 6, d = Math.min(window.devicePixelRatio || 1, 2);
+    cv.style.height = Hpx + 'px'; cv.width = Math.round(wCss * d); cv.height = Math.round(Hpx * d); const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, wCss, Hpx);
+    const ink = css('--ink'), mute = css('--mute'), rule = css('--rule'), n = EN.length; let wmax = 1e-12; for (let i = 0; i < n; i++) wmax = Math.max(wmax, EW[i]);
+    const vals = CV.map(c => { const a = new Float32Array(n); for (let i = 0; i < n; i++) a[i] = (c[1](EN[i], i) - c[2]) / (c[3] - c[2]); return a; }), pad = 4, in_ = cell - 2 * pad, small = cell < 110;
+    for (let row = 0; row < nv; row++) for (let col = 0; col <= row; col++) { const x0 = ml + col * cell + pad, y0 = 4 + row * cell + pad; g.strokeStyle = rule; g.lineWidth = 1; g.strokeRect(x0, y0, in_, in_);
+      if (row === col) { const nb = small ? 12 : 20, hp = new Float64Array(nb), hq = new Float64Array(nb); let mx = 1e-12, sp = 0; for (let i = 0; i < n; i++) { const k = Math.min(nb - 1, Math.max(0, Math.floor(vals[col][i] * nb))); hp[k] += EW[i]; hq[k] += 1; sp += EW[i]; }
+        for (let k = 0; k < nb; k++) { hp[k] /= Math.max(sp, 1e-12); hq[k] /= n; mx = Math.max(mx, hp[k], hq[k]); }
+        g.fillStyle = ink; g.globalAlpha = 0.8; for (let k = 0; k < nb; k++) { const hh = hp[k] / mx * (in_ - 4); g.fillRect(x0 + k * in_ / nb + 0.5, y0 + in_ - hh, in_ / nb - 1, hh); } g.globalAlpha = 1;
+        g.strokeStyle = mute; g.lineWidth = 1.5; g.beginPath(); for (let k = 0; k < nb; k++) { const y = y0 + in_ - hq[k] / mx * (in_ - 4); k ? g.lineTo(x0 + k * in_ / nb, y) : g.moveTo(x0, y); g.lineTo(x0 + (k + 1) * in_ / nb, y); } g.stroke(); }
+      else { g.fillStyle = ink; const xs = vals[col], ys = vals[row], sz = small ? 1 : 2, thin = small ? 3 : 1; for (let i = 0; i < n; i += thin) { const a = EW[i] / wmax; if (a < 0.03) continue; g.globalAlpha = Math.min(0.75, (small ? 0.2 : 0.12) + 0.6 * a); g.fillRect(x0 + xs[i] * (in_ - sz), y0 + (1 - ys[i]) * (in_ - sz), sz, sz); } g.globalAlpha = 1; }
+      g.fillStyle = mute; g.font = (small ? 10 : 11) + 'px Archivo, system-ui, sans-serif';
+      if (row === nv - 1) { g.textBaseline = 'top'; const c = CV[col], lg = col >= 3, tk = small ? [c[4][0], c[4][c[4].length - 1]] : c[4]; for (const t of tk) { const f = ((lg ? Math.log10(t) : t) - c[2]) / (c[3] - c[2]); g.textAlign = f < 0.08 ? 'left' : f > 0.92 ? 'right' : 'center'; g.fillText(col === 2 ? (t < 0.5 ? 'top' : 'bottom') : t, x0 + f * in_, y0 + in_ + 3); } g.textAlign = 'center';
+        g.fillStyle = ink; g.fillText(small ? c[5] : c[0], x0 + in_ / 2, y0 + in_ + 18, cell - 2); }
+      if (col === 0 && row > 0) { const c = CV[row], lg = row >= 3; g.fillStyle = mute; g.textAlign = 'right'; const tk = small ? [c[4][0], c[4][c[4].length - 1]] : c[4]; for (const t of tk) { const f = ((lg ? Math.log10(t) : t) - c[2]) / (c[3] - c[2]); g.textBaseline = f < 0.08 ? 'bottom' : f > 0.92 ? 'top' : 'middle'; g.fillText(row === 2 ? (t < 0.5 ? 'top' : 'btm') : t, x0 - 4, y0 + (1 - f) * in_); } } }
+    g.save(); g.fillStyle = ink; g.font = '11px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; for (let row = 1; row < nv; row++) { g.save(); g.translate(2, 4 + row * cell + cell / 2); g.rotate(-Math.PI / 2); g.fillText(small ? CV[row][5] : CV[row][0], 0, 0, cell - 2); g.restore(); } g.restore();
+  }
+  function ensRefresh() { ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); }
+  if (EN) { for (const [id] of BEL) { $(id).addEventListener('input', () => { if ($(id + 's').value === '0') $(id + 's').value = '1'; ensRefresh(); }); $(id + 's').addEventListener('change', ensRefresh); }
+    for (const id of ['eS0', 'eS1', 'eS2']) $(id).addEventListener('click', () => { $(id).setAttribute('aria-pressed', on(id) ? 'false' : 'true'); ensRefresh(); });
+    $('bUse').addEventListener('click', () => { $('bH').value = Math.min(80, Math.max(20, val('H'))); $('bks').value = Math.min(3, Math.max(1.6, val('ks'))); $('bx').value = Math.max(0.1, val('xres')); $('bTh').value = Math.min(2.5, Math.max(0.3, val('Th'))); for (const [id] of BEL) $(id + 's').value = '1'; const st = ['tPoor', 'tSwept', 'tStay'].map(k => on(k)); if (st.filter(Boolean).length === 1) ['eS0', 'eS1', 'eS2'].forEach((k, i) => $(k).setAttribute('aria-pressed', st[i] ? 'true' : 'false')); ensRefresh(); });
+    $('bClear').addEventListener('click', () => { for (const [id] of BEL) $(id + 's').value = '0'; for (const id of ['eS0', 'eS1', 'eS2']) $(id).setAttribute('aria-pressed', 'true'); ensRefresh(); }); }
+  else $('ensBox').hidden = true;
+  if (EN) { $('pairs').open = window.innerWidth >= 900; $('pairs').addEventListener('toggle', cornerDraw); }
+  // ---------- wiring ----------
+  const MODEL = ['H', 'ks', 'Llid', 'klid', 'Th', 'fres', 'xres', 'Tp', 'dT160', 'lam', 'eta', 'dg', 'ThM', 'zExt', 'phid', 'sweep'], INSTANT = ['Trec', 'zreef', 'shelf', 'rhoM', 'rhoS', 'head'];
+  for (const id of MODEL) { $(id).addEventListener('input', () => { if (['Tp', 'Th', 'ks'].includes(id)) S.force = {}; if (id === 'ThM' || id === 'sweep') syncStory(); $('pNote').textContent = ''; showOutputs(); schedule(true); }); $(id).addEventListener('change', () => schedule(false)); }
+  for (const id of INSTANT) $(id).addEventListener('input', () => { if (id === 'shelf' && which(SUP) !== 'sMare') for (const o of SUP) $(o).setAttribute('aria-pressed', o === 'sMare' ? 'true' : 'false');
+    showOutputs(); update(); });
+  for (const id of PROC) $(id).addEventListener('click', () => { $(id).setAttribute('aria-pressed', on(id) ? 'false' : 'true'); syncMantle(); schedule(false); });
+  for (const k of Object.keys(STORY)) $(k).addEventListener('click', () => { $('ThM').value = STORY[k][0]; $('sweep').value = STORY[k][1]; syncStory(); showOutputs(); schedule(false); });
+  $('xMantle').addEventListener('click', () => { const v = on('xMantle') ? 'false' : 'true'; for (const id of ['xMantle', 'xUp', 'xMig']) $(id).setAttribute('aria-pressed', v); syncMantle(); syncStory(); $('pNote').textContent = ''; schedule(false); });
+  for (const id of SUP) $(id).addEventListener('click', () => { for (const o of SUP) $(o).setAttribute('aria-pressed', o === id ? 'true' : 'false'); update(); });
+  for (const id of ['fW', 'bOn']) $(id).addEventListener('click', () => { $(id).setAttribute('aria-pressed', on(id) ? 'false' : 'true'); update(); });
+  $('swAdd').addEventListener('click', sweepAdd); $('swClear').addEventListener('click', () => { if (SW.busy) return; SW.curves.length = 0; sweepKey(); $('swStatus').textContent = 'No curves. Add one for these settings.'; sweepDraw(); });
+  document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { applyPreset(b.dataset.p); schedule(false); }));
+  $('xmode').addEventListener('click', () => { S.xlog = !S.xlog; $('xmode').setAttribute('aria-pressed', S.xlog ? 'true' : 'false'); setPlayFromSlider(); update(); });
+  $('zmax').addEventListener('change', () => { S.zmax = parseFloat($('zmax').value); update(); });
+  function setPlayFromSlider() { S.tPlay = Math.max(0.02, tOfX(val('tp') / 1000)); }
+  $('tp').addEventListener('input', () => { setPlayFromSlider(); update(); });
+  const sec = $('sec'); let drag = false;
+  const pick = ev => { const b = sec.getBoundingClientRect(), x = (ev.clientX - b.left - M.l) / (b.width - M.l - M.r); if (x < 0 || x > 1) return; $('tp').value = Math.round(x * 1000); setPlayFromSlider(); update(); };
+  sec.addEventListener('pointerdown', ev => { drag = true; sec.setPointerCapture(ev.pointerId); pick(ev); });
+  sec.addEventListener('pointermove', ev => { if (drag) pick(ev); });
+  sec.addEventListener('pointerup', () => { drag = false; });
+  let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(update, 80); });
+  if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', update);
+  new MutationObserver(update).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  $('phid').value = 0.15; $('Trec').value = 500; $('zreef').value = 8;
+  $('xmode').setAttribute('aria-pressed', 'true'); $('tp').value = 600; applyPreset('pub'); setPlayFromSlider(); compute(false); setTimeout(sweepAdd, 2500);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(update);
+})();

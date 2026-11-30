@@ -1,0 +1,293 @@
+<title>SPA Melt Sheet Cooling</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* Same instrument family as "Listening to CH-10B": a lab instrument for building intuition, quiet and exact.
+   LAYOUT laptop: depth-time section with a temperature profile beside it, a strip chart beneath, readouts,
+   then controls in three columns; phone: everything stacks in that order. */
+:root{--bg:#ffffff;--paper:#fbfbf9;--ink:#121416;--mute:#5d646b;--rule:#dcdfe2;--grid:#eef0f1;--heat:#e9b56c;--melt:#c8371e;--cold:#1f5fbf;--reef:#1b7837;--lid:#9aa0a6;--ok:#1b7837;--bad:#c8371e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101315;--paper:#161a1d;--ink:#e9ecee;--mute:#9aa3ab;--rule:#2b3137;--grid:#1d2226;--heat:#8a5a1e;--melt:#ff7a5c;--cold:#6ea6ff;--reef:#6fcf8a;--lid:#5a6168;--ok:#6fcf8a;--bad:#ff7a5c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101315;--paper:#161a1d;--ink:#e9ecee;--mute:#9aa3ab;--rule:#2b3137;--grid:#1d2226;--heat:#8a5a1e;--melt:#ff7a5c;--cold:#6ea6ff;--reef:#6fcf8a;--lid:#5a6168;--ok:#6fcf8a;--bad:#ff7a5c;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,3vw,36px);padding-left:max(16px,env(safe-area-inset-left,0px),4vw);padding-right:max(16px,env(safe-area-inset-right,0px),4vw)}
+.wrap{max-width:1280px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.05;letter-spacing:-.02em;font-stretch:112%;font-weight:800;margin:0;text-wrap:balance}
+.lede{margin:6px 0 0;color:var(--mute);max-width:66ch}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1.5px solid var(--ink);border-radius:6px;min-height:40px;padding:0 12px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.view{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rec{margin-top:16px;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);overflow:hidden}
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px)}
+.fig{position:relative;height:clamp(320px,46vh,460px)}
+.fig canvas,.strip canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.prof{border-left:1px solid var(--rule)}
+.strip{position:relative;height:150px;border-top:1px solid var(--rule)}
+.playrow{display:flex;gap:12px;align-items:center;padding:6px 14px;border-top:1px solid var(--rule);font-size:14px}
+.playrow input{flex:1}
+.playrow output{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(11.5em,1fr));border-top:1.5px solid var(--ink)}
+.read div{padding:10px 14px;border-left:1px solid var(--rule)}.read div:first-child{border-left:0}
+.read b{display:block;font-size:clamp(19px,2.2vw,26px);font-stretch:112%;font-weight:800;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.read span{font-size:13px;color:var(--mute);display:block}
+.read .first{background:var(--ink);color:var(--bg)}.read .first span{color:var(--bg);opacity:.8}
+.read b.bad{color:var(--bad)}.read b.ok{color:var(--ok)}
+.status{font-size:13px;color:var(--mute);padding:6px 14px;border-top:1px solid var(--rule);min-height:2.2em}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 32px;margin-top:22px}
+@media(max-width:980px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.figs{grid-template-columns:minmax(0,1fr)}.prof{border-left:0;border-top:1px solid var(--rule)}.prof.fig{height:260px}}
+@media(max-width:620px){.cols{grid-template-columns:minmax(0,1fr)}.read div{border-left:0;border-top:1px solid var(--rule)}.read div:first-child{border-top:0}}
+h2{font-size:17px;margin:0 0 6px;font-weight:700}
+.ctl{margin:10px 0 14px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.ctl output{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.ctl small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}
+input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:2px 0 0}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.presets button{font-size:14px;min-height:38px}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+.ens{margin-top:26px}
+.ens .rec{margin-top:10px}
+.figs2{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,260px)}
+@media(max-width:980px){.figs2{grid-template-columns:minmax(0,1fr)}.figs2 .prof.fig{height:300px}}
+.ens .fig{height:clamp(300px,42vh,420px)}
+.tblwrap{overflow-x:auto;border-top:1px solid var(--rule)}
+#ensProc{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+#ensProc th,#ensProc td{text-align:right;padding:7px 14px;border-bottom:1px solid var(--rule);white-space:nowrap}
+#ensProc th{font-weight:600;color:var(--mute);font-size:13px}
+#ensProc th:first-child,#ensProc td:first-child{text-align:left}
+.how{margin-top:18px;border-top:1px solid var(--rule);padding-top:12px}
+.how p{margin:.5em 0;max-width:74ch}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);padding:8px 14px;border-top:1px solid var(--rule)}
+.key i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.key i.sw{height:10px;border:0}
+.read strong{font-weight:700;color:inherit}
+.answer{margin:14px 0 0;font-size:clamp(19px,2.3vw,25px);line-height:1.3;max-width:40em;text-wrap:pretty}
+.answer b{font-weight:800}
+.step{margin-top:30px}
+.step>h2{font-size:22px;margin:0}
+.step>.lede{margin-top:2px}
+.playrow select{min-height:36px}
+.main3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 28px;margin-top:6px}
+@media(max-width:1100px){.main3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.main3{grid-template-columns:minmax(0,1fr)}.playrow{flex-wrap:wrap}.playrow input[type=range]{flex:1 1 100%}}
+#belCtl .off input[type=range]{opacity:.35}#belCtl .off output{color:var(--mute);font-weight:400}
+details.pairs{border-top:1px solid var(--rule)}details.pairs summary{cursor:pointer;padding:10px 14px;font-weight:600;min-height:24px}
+details.more{margin-top:26px;border:1.5px solid var(--ink);border-radius:8px;background:var(--paper)}
+details.more>summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:17px;min-height:44px}
+details.more>summary small{font-weight:400;color:var(--mute);font-size:14px;margin-left:8px}
+details.more .cols{margin:0;padding:4px 14px 12px}
+details.fine{border-top:1px solid var(--rule)}
+details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:40px}
+#figTor{height:auto}
+#belCtl select{width:100%;min-height:36px;margin-top:4px;font:inherit;background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:0 8px}
+#figFld{height:clamp(300px,42vw,440px)}
+#figTor canvas{position:static;display:block;width:100%}
+.flash{animation:fl 1.6s ease-out}
+@keyframes fl{0%{background:color-mix(in srgb,var(--cold) 30%,transparent)}100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}}
+</style>
+<div class="band"><div class="wrap">
+  <h1>When could a dike first leave a magnetic mark at South Pole–Aitken?</h1>
+  <p class="lede">The impact, 4.25 billion years ago, left a deep pool of melt. Near its top is a layer rich in ilmenite, an iron–titanium mineral: the reef. A dike is a sheet of magma rising from below. A dike that heats the reef can leave a magnetic mark. Three things have to happen first. Each is a clock that starts at the impact.</p>
+  <div class="rec" style="margin-top:14px">
+    <div class="read" aria-live="polite" style="border-top:0">
+      <div id="tile1"><b id="cDike">–</b><span><strong>Clock 1. A dike can get through.</strong> The pool has frozen all the way down.</span></div>
+      <div id="tile2"><b id="cCurie">–</b><span><strong>Clock 2. The reef can hold a magnetic field.</strong> It has cooled below 770 °C.</span></div>
+      <div id="tile3"><b id="cQuiet">–</b><span><strong>Clock 3. Ilmenite is ready for a dike to turn it to iron.</strong> <span id="cQuietL">The reef is below 500 °C. It is now so cool that only a dike's heat can make new iron.</span></span></div>
+    </div>
+    <div class="status" id="cWhich" aria-live="polite" style="font-size:15px;color:var(--ink)"></div>
+  </div>
+  <p class="answer" id="answer" aria-live="polite">Working it out…</p>
+
+  <section class="step">
+    <h2>1. The settings that matter most</h2>
+    <p class="lede">Start here. The rest are further down and matter less.</p>
+    <div class="presets" role="group" aria-label="Starting points">
+      <button data-p="pub">Start from published work</button><button data-p="base">Leftover melt at the bottom</button><button data-p="thick">Thicker pool</button><button data-p="alone">Nothing rising from below</button>
+    </div>
+    <p class="note" id="pNote"></p>
+    <div class="main3">
+      <div class="ctl"><label for="H">How deep the melt pool is <output id="oH"></output></label><input id="H" type="range" min="15" max="90" step="1"><small>Deeper pools take much longer to freeze. One impact simulation gives 50 km.</small></div>
+      <div class="ctl"><label for="ks">How well the rock carries heat <output id="oks"></output></label><input id="ks" type="range" min="1.5" max="4" step="0.05"><small>Rock that carries heat poorly stays hot longer. These rocks are near 2.</small></div>
+      <div class="ctl"><label for="xres">Where the last, thorium-rich melt collects <output id="oxres"></output></label><input id="xres" type="range" min="0.05" max="1" step="0.05"><small>Thorium makes heat and stays in whatever melt is left. Near the top that melt cools fast. At the bottom its heat is trapped. Published models put it near the top.</small></div>
+      <div class="ctl"><label for="Th">Thorium in the pool <output id="oTh"></output></label><input id="Th" type="range" min="0" max="4.5" step="0.05"><small>More thorium, more heat. The surface reads 1–2.5 ppm. The average through the pool may be lower.</small></div>
+    </div>
+    <h2 style="font-size:17px;margin:14px 0 0">Thorium in the mantle under the basin: pick a story</h2>
+    <div class="presets" role="group" aria-label="Thorium under the basin" style="margin-top:6px">
+      <button id="tPoor" aria-pressed="true">Little to begin with</button><button id="tSwept" aria-pressed="false">Plenty, then the impact sweeps it away</button><button id="tStay" aria-pressed="false">Plenty, and it stays</button>
+    </div>
+    <p class="note" id="tNote"></p>
+    <div class="presets" style="margin-top:0"><button id="xMantle" aria-pressed="true">Melt rises from the mantle</button></div>
+    <p class="note">With this on, melt from the mantle collects under the pool, freezes there, and keeps the base warm for longer.</p>
+  </section>
+
+  <section class="step">
+    <h2>2. Watch the pool freeze</h2>
+    <p class="lede">Depth runs down. Time runs left to right. Red is melt. The pool freezes from the top down, so the bottom goes last. The thick black line marks when it has frozen through.</p>
+    <div class="rec">
+      <div class="figs">
+        <div class="fig" id="figSec"><canvas id="sec" aria-label="Depth against time, showing where melt remains as the sheet cools"></canvas></div>
+        <div class="fig prof" id="figProf"><canvas id="prof" aria-label="Temperature against depth at the chosen time"></canvas></div>
+      </div>
+      <div class="playrow"><label for="tp">Temperature profile at</label><input id="tp" type="range" min="0" max="1000" step="1" value="600"><output id="oTp"></output></div>
+      <div class="playrow" style="flex-wrap:wrap"><button id="xmode" aria-pressed="true" title="Stretch the early part of the time axis">Stretch early times</button>
+        <select id="zmax" aria-label="Depth shown"><option value="70">show to 70 km</option><option value="120" selected>show to 120 km</option><option value="400">show to 400 km</option></select></div>
+      <div class="key">
+        <span><i class="sw" style="background:var(--melt)"></i>melt (darker = more)</span>
+        <span><i style="border-color:var(--ink)"></i>edge of the slush that stops a dike</span>
+        <span><i style="border-color:var(--cold)"></i>770 °C: iron holds a field below this (clock 2)</span>
+        <span><i style="border-color:var(--cold);border-top-style:dashed"></i>dashed: ilmenite stops changing on its own (clock 3)</span>
+        <span><i style="border-color:var(--reef);border-top-style:dotted"></i>the reef</span>
+        <span><i style="border-color:var(--mute)"></i>thin grey line: the moment shown at right</span>
+        <span><i style="border-color:var(--melt);border-top-style:dashed"></i>dashed red, right panel: melting point of the rock</span>
+        <span><i class="sw" style="background:var(--lid)"></i>rubble on top</span>
+      </div>
+      <div class="read" aria-live="polite">
+        <div class="first"><b id="rOpen">–</b><span id="rOpenS">first dike that can leave a mark</span></div>
+        <div><b id="rTop">–</b><span>top 10 km frozen</span></div>
+        <div><b id="rVol">–</b><span>magma that arrives after the pool has frozen, as a layer this thick</span></div>
+      </div>
+      <div class="status" id="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="step">
+    <h2>3. Which settings matter</h2>
+    <p class="lede">Each bar shows how far the date moves when one setting goes from low to high and the rest stay put. Long bars matter. Short ones you can ignore. The red line is where you are now. Tap a bar to go to that setting.</p>
+    <div class="rec">
+      <div class="fig" id="figTor"><canvas id="tor" aria-label="Bar chart ranking the settings by how much each one moves the date of the first dike"></canvas></div>
+      <div class="status" id="torStatus" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <details class="more" id="more">
+    <summary>All the other settings<small>most matter less</small></summary>
+    <div class="cols">
+      <section>
+        <h2>The pool and what covers it</h2>
+        <div class="ctl"><label for="fres">Share of the thorium that ends up in the last melt <output id="ofres"></output></label><input id="fres" type="range" min="0" max="0.9" step="0.05"><small>The rest stays spread through the rock.</small></div>
+                <div class="ctl"><label for="Llid">Rubble on top: how thick <output id="oLlid"></output></label><input id="Llid" type="range" min="0" max="5" step="0.1"><small>Broken rock on top works like a blanket.</small></div>
+        <div class="ctl"><label for="klid">Rubble on top: how well it carries heat <output id="oklid"></output></label><input id="klid" type="range" min="0.2" max="2" step="0.05"></div>
+      </section>
+      <section>
+        <h2>The mantle underneath</h2>
+        <div class="ctl"><label for="ThM">Thorium in the mantle at the start <output id="oThM"></output></label><input id="ThM" type="range" min="0.02" max="0.15" step="0.005"><small><span id="ThMnote"></span>Rising melt carries it to the base of the pool. The model does this crudely, so treat the effect as a guide.</small></div>
+        <div class="ctl"><label for="sweep">How fast the impact sweeps thorium away <output id="osweep"></output></label><input id="sweep" type="range" min="0" max="600" step="25"><small>In Jones et al. (2022) the impact sets the mantle flowing, and thorium-rich rock moves to the near side within a few hundred million years.</small></div>
+        <div class="ctl"><label for="Tp">Mantle temperature <output id="oTp2"></output></label><input id="Tp" type="range" min="1150" max="1450" step="5"><small>Hotter mantle melts more easily.</small></div>
+        <div class="ctl"><label for="dT160">Extra heat left by the impact, at 160 km <output id="odT160"></output></label><input id="dT160" type="range" min="0" max="450" step="5"><small>Impact simulations give about 300 °C.</small></div>
+        <div class="ctl"><label for="lam">How deep that extra heat reaches <output id="olam"></output></label><input id="lam" type="range" min="80" max="300" step="5"></div>
+        <div class="ctl"><label for="eta">How stiff the mantle is <output id="oeta"></output></label><input id="eta" type="range" min="19" max="21" step="0.05"><small>Softer mantle rises faster and melts sooner.</small></div>
+        <div class="ctl"><label for="dg">Mantle grain size <output id="odg"></output></label><input id="dg" type="range" min="0.5" max="5" step="0.1"><small>Coarser grains let melt drain upward faster.</small></div>
+        <div class="ctl"><label for="zExt">Melt comes up from as deep as <output id="ozExt"></output></label><input id="zExt" type="range" min="200" max="1200" step="50"></div>
+      </section>
+      <section>
+        <h2>The three clocks</h2>
+        <div class="ctl"><label for="phid">Clock 1: a dike is stopped by slush with more melt than <output id="ophid"></output></label><input id="phid" type="range" min="0.01" max="0.4" step="0.01"><small>Set it low and any slush stops a dike. Rock mechanics suggests 20–40%.</small></div>
+        <div class="ctl"><label for="Trec">Clock 3: ilmenite stops changing on its own below <output id="oTrec"></output></label><input id="Trec" type="range" min="350" max="770" step="10"><small>Hot ilmenite turns to iron fast. Below about 500 °C it all but stops (Liang et al. 2024). After that, only a dike can restart it. Clock 2 is fixed at 770 °C.</small></div>
+        <div class="ctl"><label for="zreef">Clocks 2 and 3: how deep the reef is <output id="ozreef"></output></label><input id="zreef" type="range" min="1" max="40" step="0.5"><small>A deeper reef cools more slowly. The chemistry that makes iron is thought to work only above about 8.5 km (Hemingway and Tikoo 2018).</small></div>
+        <h2 style="margin-top:18px">Switch a process off to see what it does</h2>
+        <div class="presets" role="group" aria-label="Processes">
+          <button id="xUp" aria-pressed="true">Mantle rises under the basin</button><button id="xMig" aria-pressed="true">Melt drains up out of the mantle</button><button id="xGate" aria-pressed="true">Mantle melt is kept out of a slushy pool</button><button id="xHpe" aria-pressed="true">Last melt gathers in one layer</button><button id="xTail" aria-pressed="true">Last melt freezes at a lower temperature</button><button id="xConv" aria-pressed="true">Liquid pool stirs itself</button><button id="xKT" aria-pressed="true">Hot rock carries heat less well</button><button id="xHot" aria-pressed="true">Pool starts fully molten</button>
+        </div>
+      </section>
+    </div>
+  </details>
+
+  <section class="step" id="swBox">
+    <div class="top">
+      <div><h2 style="font-size:22px;margin:0">4. Deeper pool, later date</h2>
+      <p class="lede" style="margin-top:2px">Nobody has measured how deep the pool was. This shows the date for pools from 20 to 80 km deep, with your other settings kept. Change a setting and add another curve to compare.</p></div>
+      <div class="view" role="group" aria-label="Curves"><button id="swAdd">Add a curve for these settings</button><button id="swClear">Clear</button></div>
+    </div>
+    <div class="rec">
+      <div class="fig" id="figSw"><canvas id="sw" aria-label="Date at which a dike can first cross the sheet, against sheet thickness, one curve per saved setting"></canvas></div>
+      <div class="key" id="swKey"></div>
+      <div class="status" id="swStatus" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="step" id="agBox">
+    <h2>5. So when did the dikes come?</h2>
+    <p class="lede">The clocks only give the earliest possible date. After that it depends on when magma came, and this model cannot tell you that. Pick a guess and see what follows. Nothing here changes the clocks above.</p>
+    <div class="rec">
+      <div class="fig" id="figAg"><canvas id="ag" aria-label="Ages of the dikes that get through, for the chosen assumption about magma supply"></canvas></div>
+      <div class="playrow" style="flex-wrap:wrap"><span>Magma arrives</span>
+        <div class="presets" style="margin:0" role="group" aria-label="When magma arrives">
+          <button id="sMod" aria-pressed="true">as soon as it can (this model)</button><button id="sMare" aria-pressed="false">when the lava plains formed</button><button id="s3d" aria-pressed="false">as in a 3-D mantle model</button><button id="sSteady" aria-pressed="false">steadily until 2.2 billion years ago</button>
+        </div></div>
+      <div class="playrow" style="flex-wrap:wrap"><span>Count only</span>
+        <div class="presets" style="margin:0"><button id="fW" aria-pressed="false">dikes made while the Moon’s field was strong enough</button><button id="bOn" aria-pressed="false">magma light enough to rise</button></div></div>
+      <div class="read" aria-live="polite">
+        <div class="first"><b id="aMed">–</b><span>typical dike, in billions of years ago</span></div>
+        <div><b id="aRange">–</b><span>middle two-thirds of dikes, in billions of years ago</span></div>
+        <div><b id="aStrong">–</b><span>came while the field was strong (before 3.56 billion years ago)</span></div>
+        <div><b id="aWeak">–</b><span>came after the field had faded (after 3.1 billion years ago)</span></div>
+      </div>
+      <div class="status" id="aNote" aria-live="polite"></div>
+      <details class="fine"><summary>More settings for this step</summary>
+        <div id="buoCtl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 22px;padding:0 14px">
+          <div class="ctl"><label for="shelf">Early lavas now buried <output id="oshelf"></output></label><input id="shelf" type="range" min="0" max="1" step="0.05" value="0.3"><small>Lava-plain ages only show what is on top. This adds older lavas underneath.</small></div>
+          <div class="ctl"><label for="rhoM">How dense the magma is <output id="orhoM"></output></label><input id="rhoM" type="range" min="2850" max="3250" step="10" value="3020"><small>Used when "magma light enough to rise" is on. Titanium-poor basalt is near 2,900–3,000; titanium-rich near 3,100–3,200.</small></div>
+          <div class="ctl"><label for="rhoS">How dense the frozen pool is <output id="orhoS"></output></label><input id="rhoS" type="range" min="2900" max="3300" step="10" value="3120"></div>
+          <div class="ctl"><label for="head">Height of magma pushing up from below <output id="ohead"></output></label><input id="head" type="range" min="0" max="100" step="1" value="50"><small>Lunar dikes are thought to be 60–100 km tall.</small></div>
+        </div></details>
+    </div>
+  </section>
+
+  <section class="step" id="ensBox">
+    <h2>6. What if we are not sure of the settings?</h2>
+    <p class="lede">Here are 3,000 pools. Each has its own settings, picked at random from wide ranges. Say what you believe about each setting. Nothing is rerun: pools near your value just count for more. Watch how the date changes, and where it falls against the Moon's magnetic field. These dates are the earliest a dike could leave a mark, not when dikes came.</p>
+    <div class="rec">
+      <div class="fig" id="figFld"><canvas id="fld" aria-label="Measured strength of the Moon's magnetic field through time, with the spread of dates for the first dike that can leave a mark"></canvas></div>
+      <div class="key">
+        <span><i class="sw" style="background:var(--ink)"></i>lower strip: share of pools ready at each date, with your beliefs</span>
+        <span><i style="border-color:var(--mute)"></i>grey outline: the same with no beliefs set</span>
+        <span><i class="sw" style="background:var(--melt);border-radius:50%"></i>field measured in Moon rocks, older methods</span>
+        <span><i class="sw" style="background:var(--cold);border-radius:50%"></i>modern methods</span>
+        <span><i class="sw" style="background:var(--reef);border-radius:50%"></i>Chang'e-6, far side</span>
+        <span>hollow: no field found, only an upper limit</span>
+      </div>
+      <div class="read" aria-live="polite">
+        <div class="first"><b id="eMed">–</b><span>after the impact: the earliest a dike could leave a mark, in the middle pool (half are earlier, half later)</span></div>
+        <div><b id="eRange">–</b><span>million years after the impact: the middle two-thirds of pools</span></div>
+        <div><b id="eStrong">–</b><span>of pools are ready while the Moon's field is still strong</span></div>
+        <div><b id="eNever">–</b><span>of pools are never ready</span></div>
+      </div>
+      <div class="status" id="eStatus" aria-live="polite"></div>
+      <div class="status">Why this differs from step 1: step 1 is one pool. This is the middle of many pools, where everything you have not pinned down still varies (rubble on top, the mantle, how deep the reef is, the clock temperatures). The field measurements are still being checked against their sources.</div>
+      <div class="playrow" style="flex-wrap:wrap"><span>What I believe</span><div class="presets" style="margin:0"><button id="bUse">Centre on my settings from step 1</button><button id="bClear">Clear all beliefs</button></div></div>
+      <div id="belCtl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 24px;padding:0 14px">
+        <div class="ctl"><label for="bH">Pool depth is about <output id="obH"></output></label><input id="bH" type="range" min="20" max="80" step="1" value="50"><select id="bHs" aria-label="How sure, pool depth"><option value="0">no belief</option><option value="1">fairly sure</option><option value="2">very sure</option></select></div>
+        <div class="ctl"><label for="bks">Rock carries heat at about <output id="obks"></output></label><input id="bks" type="range" min="1.6" max="3" step="0.05" value="2.3"><select id="bkss" aria-label="How sure, rock heat"><option value="0">no belief</option><option value="1">fairly sure</option><option value="2">very sure</option></select></div>
+        <div class="ctl"><label for="bx">Last melt collects <output id="obx"></output></label><input id="bx" type="range" min="0.1" max="1" step="0.05" value="0.15"><select id="bxs" aria-label="How sure, last melt"><option value="0">no belief</option><option value="1">fairly sure</option><option value="2">very sure</option></select></div>
+        <div class="ctl"><label for="bTh">Thorium in the pool is about <output id="obTh"></output></label><input id="bTh" type="range" min="0.3" max="2.5" step="0.05" value="1"><select id="bThs" aria-label="How sure, thorium"><option value="0">no belief</option><option value="1">fairly sure</option><option value="2">very sure</option></select></div>
+      </div>
+      <div class="playrow" style="flex-wrap:wrap"><span>Thorium stories to allow</span><div class="presets" style="margin:0" role="group" aria-label="Thorium stories to allow"><button id="eS0" aria-pressed="true">Little to begin with</button><button id="eS1" aria-pressed="true">Plenty, then swept away</button><button id="eS2" aria-pressed="true">Plenty, and it stays</button></div></div>
+      <div class="fig" id="figDep" style="height:auto"><canvas id="dep" style="position:static;display:block;width:100%" aria-label="Four small plots: the date of the first possible mark against each of the four main settings"></canvas></div>
+      <div class="status"><b>How the date depends on each setting.</b> Each dot is one pool. Darker dots fit your beliefs better. Dots along the top edge are pools that are never ready.</div>
+      <details class="pairs" id="pairs"><summary>Show the full grid: every setting against every other</summary>
+      <div class="fig" id="figCor" style="height:auto"><canvas id="cor" style="position:static;display:block;width:100%" aria-label="Grid of small plots showing every pool: each setting against each other setting and against the date"></canvas></div>
+      <div class="status">The bottom row repeats the four plots above. The other dot plots show which pools your beliefs pick out. The bar plots on the diagonal count pools: the grey line with no beliefs, the solid bars with yours. The spike at the right of the last one is pools that are never ready.</div>
+      </details>
+    </div>
+  </section>
+
+  <div class="how">
+    <p><b>The idea.</b> The reef is a layer near the top of the frozen pool, rich in ilmenite. Heat turns ilmenite into iron, and iron records the Moon's magnetic field as it cools. A dike that cuts up through the pool heats a strip of the reef. That strip then records the field of the day. So a magnetic stripe is as old as its dike.</p>
+    <p><b>The three clocks.</b> One: the pool must freeze all the way down, or the dike cannot get through. Two: the reef must be below 770 °C, or iron in it cannot hold a field. Three: the reef must be below about 500 °C, so its ilmenite has stopped changing on its own and it takes a dike to restart it. All three must finish. Clock 1 is usually the slowest. Clock 3 is the slowest in about a quarter of the pools in step 6, mostly where the reef is deep or the pool is shallow.</p>
+    <p><b>What to trust.</b> How the pool cools. That part has been checked against exact answers, and the heat adds up. With ordinary settings the top 10–20 km freezes in tens of millions of years, so clocks 2 and 3 are quick.</p>
+    <p><b>What is not pinned down.</b> Clock 1. It depends mostly on how deep the pool was and how well the rock carries heat. Nobody has measured the depth.</p>
+    <p><b>What not to trust.</b> The dates in step 5. They come from guesses about when magma arrived and how strong the Moon's field was. They show what each guess leads to, and no more.</p>
+    <p><b>Thorium under the basin: three stories.</b> Thorium makes heat. Melt rising from the mantle carries thorium up to the base of the pool and keeps it warm. How much thorium was down there is not known. <i>Little to begin with:</i> the mantle had already lost most of it. <i>Plenty, then swept away:</i> Jones et al. (2022) find that the impact sets the mantle flowing and carries thorium-rich rock round to the near side within a few hundred million years. <i>Plenty, and it stays:</i> a thorium-rich layer sits under the basin for good. The model moves thorium crudely, so read the differences as a guide.</p>
+    <p><b>How ilmenite turns to iron.</b> From Liang et al. (2024) and Hemingway and Tikoo (2018). It is fast when hot and slow when cool. A typical grain is 60% changed in about two weeks at 800 °C, 4 years at 600 °C, and more than a century at 500 °C. Heating rock to about 600 °C is enough to make new iron.</p>
+    <p><b>An open question.</b> By those rates the reef has plenty of time to make its iron while the pool first cools, with no dike at all. Then a dike would only reset magnetism that is already there. For the dike to be what makes the iron, something else must be missing until it arrives, such as the gas that drives the change.</p>
+    <p><b>Melt from the mantle.</b> It cannot get into a pool that is still slushy. It collects underneath, freezes there, and keeps the base warm. Melt made later is what gets through.</p>
+    <p><b>Step 6.</b> The 3,000 pools use the same model at its quick setting. Their settings are spread over wide ranges: depth 20–80 km, heat-carrying 1.6–3.0, last melt anywhere from top to bottom, thorium 0.3–2.5 ppm (spread evenly in ratio, so 0.3–0.9 is as likely as 0.9–2.5), the three thorium stories in equal numbers, and the reef 2–13 km down. About ten more settings vary too: the rubble on top, the mantle, how slushy a pool can be and still block a dike, and the clock 3 temperature (400–600 °C). A belief is a bell curve around the value you pick. With "fairly sure", two-thirds of the weight lies within a quarter of the range either side. With "very sure", within a tenth. The date is when the slowest of the three clocks finishes. It is the earliest a dike could leave a mark, not when dikes came. The field measurements are from published work on Moon rocks and are still being checked against their sources.</p>
+    <p><b>Limits.</b> This is a single column of rock. Nothing moves sideways, and it cannot say when magma supply peaked. It does not follow a dike heating the reef. It stops 3 billion years after the impact. The arithmetic is good to a few million years. The real uncertainty is the settings: see step 6.</p>
+    <p><b>Known rough edges.</b> An independent check of the 3,000 pools found four. One: magma let in after the pool freezes thickens the pool in the model, sometimes by a lot, and pushes the reef deeper. Holding the reef at its depth moves the middle date from 233 to 195 million years. Two: in about three pools in ten, the pool turns slushy again after it first freezes. Counting the last freezing gives 264. Three: in 4% of pools the last-melt layer ends up with more thorium than any Moon rock, and nearly all of those are the pools that never finish. Four: clocks 2 and 3 are read to about 7%, and a short reheating can be missed. None of these moves the answer as much as the pool depth does.</p>
+    <p><b>Where the starting numbers come from.</b> Pool depth: Potter et al. (2012). Where the last melt collects: Hurwitz and Kring (2014). Lava-plain ages: Pasckert et al. (2018). Thorium swept away: Jones et al. (2022). The 3-D option is sketched from one mantle model with no impact basin in it.</p>
+  </div>
+</div></div>
