@@ -327,9 +327,16 @@
     g.fillText('billions of years ago · dark bars: middle two-thirds', m.l + pw / 2, m.t + ph + 20);
   }
   // ---------- many pools at once ----------
-  // sample, age (billion years), age error, field (µT), error, kind: 'low' older methods, 'high' modern, 'ce6' Chang'e-6, 'lim' upper limit only
-  const FIELD = [['10020', 3.72, 0.05, 47, 12, 'high'], ['10049', 3.56, 0.10, 71, 21, 'high'], ['10017', 3.56, 0.10, 78, 26, 'high'], ['62235', 3.90, 0.10, 55, 25, 'low'], ['60015', 3.85, 0.15, 40, 20, 'low'], ['70017', 3.70, 0.10, 50, 25, 'low'],
-    ['15597', 3.30, 0.10, 10, 5, 'high'], ['12022', 3.10, 0.10, 6, 4, 'high'], ['15498', 2.00, 0.50, 5, 2, 'high'], ['15465', 1.48, 0.30, 1, 0.8, 'lim'], ['15015', 1.00, 0.30, 0.5, 0.4, 'lim'], ['CE6', 2.80, 0.05, 13, 8, 'ce6'], ['CE5', 2.00, 0.10, 3, 2, 'high']];
+  // Field strength measured in returned samples. Columns: sample, age (billion years), age error, field (µT), low, high, kind.
+  // kind: 'm' measured, 'ul' upper limit only (nothing found; the field was below this), 'ce' Chang'e sample.
+  // Apollo values as compiled in Table S1 of Cai et al. (2025), the Chang'e-5 paper, from the original studies; 15498, 15015 and 15465 from Mighani et al. (2020);
+  // Chang'e-6 from Cai et al. (2024). 10017, 10049 and 76535 ages were unreadable in our copy of the table and are from the original papers: to be confirmed.
+  const FIELD = [['76535', 4.249, 0.012, 40, 30, 50, 'm'], ['75035', 3.753, 0.009, 50.7, 37.2, 64.2, 'm'], ['75055', 3.752, 0.009, 57, 39.7, 74.3, 'm'], ['71567', 3.75, 0.01, 111, 55.5, 222, 'm'], ['10020', 3.72, 0.04, 66, 29, 103, 'm'],
+    ['71505', 3.70, 0.02, 95, 47.5, 190, 'm'], ['70017', 3.7, 0.1, 42, 21, 84, 'm'], ['10017', 3.56, 0.03, 71, 50, 92, 'm'], ['10049', 3.56, 0.03, 77, 59, 95, 'm'],
+    ['61195', 3.41, 0.43, 4.9, 2.4, 7.4, 'm'], ['60019', 3.35, 0.43, 1.1, 0, 3.4, 'm'], ['12017', 3.345, 0.005, 37, 0, 37, 'ul'], ['15597', 3.3, 0.2, 7, 0, 7, 'ul'], ['15016', 3.281, 0.008, 37, 0, 37, 'ul'], ['15556', 3.233, 0.007, 75, 0, 75, 'ul'],
+    ['12022', 3.194, 0.003, 4, 0, 4, 'ul'], ['12015', 3.169, 0.004, 4, 0, 4, 'ul'], ['12009', 3.163, 0.005, 7, 0, 7, 'ul'], ['12008', 3.065, 0.009, 7, 0, 7, 'ul'],
+    ['CE6', 2.8, 0.05, 13, 5, 21, 'ce'], ['CE5', 2.03, 0.004, 3, 2, 4, 'ce'], ['60255', 1.70, 0.43, 0.3, 0, 0.8, 'm'], ['10018', 1.542, 0.019, 1.24, 1.04, 1.44, 'm'], ['15498', 1.47, 0.45, 5, 3, 7, 'm'],
+    ['15015', 0.91, 0.11, 0.08, 0, 0.08, 'ul'], ['15465', 0.44, 0.01, 0.06, 0, 0.06, 'ul']];
   const EN = window.POOLS || null, BEL = [['bH', 0, false, v => v + ' km'], ['bks', 1, false, v => (+v).toFixed(2) + ' W/m/K'], ['bx', 2, false, v => v <= 0.3 ? 'near the top' : v >= 0.75 ? 'near the bottom' : 'in the middle'], ['bTh', 3, true, v => (+v).toFixed(2) + ' ppm']];
   const SIG = [0, 0.25, 0.10]; let EW = null, EDATE = null, ESTAT = null;
   function ensWeigh() {
@@ -347,13 +354,14 @@
     for (const [id, , , f] of BEL) { const off = $(id + 's').value === '0'; $('o' + id).textContent = off ? 'anything' : f(val(id)); $(id).closest('.ctl').classList.toggle('off', off); }
   }
   function fieldDraw() {
-    if (!EN || !ESTAT) return; const [g, W, Hh] = fit($('fld')), m = { l: 46, r: 14, t: 14, b: 38 }, pw = W - m.l - m.r, phAll = Hh - m.t - m.b, gap = 26, ph = Math.round((phAll - gap) * 0.6), PH = phAll - gap - ph, yS = m.t + ph + gap, A0 = 4.4, A1 = 0.6, BM = 110, nar = W < 560;
+    if (!EN || !ESTAT) return; const [g, W, Hh] = fit($('fld')), m = { l: 46, r: 14, t: 14, b: 38 }, pw = W - m.l - m.r, phAll = Hh - m.t - m.b, gap = 26, ph = Math.round((phAll - gap) * 0.6), PH = phAll - gap - ph, yS = m.t + ph + gap, A0 = 4.4, A1 = 0.2, BM = 120, nar = W < 560;
     const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), cold = css('--cold'), reef = css('--reef'), rule = css('--rule'), paper = css('--paper'); const X = a => m.l + (A0 - a) / (A0 - A1) * pw, Y = b => m.t + (1 - b / BM) * ph;
     g.clearRect(0, 0, W, Hh); g.font = '12px Archivo, system-ui, sans-serif';
     for (const [age, lab, al] of [[3.56, nar ? 'strong field' : 'field strong before this', 'right'], [3.1, nar ? 'weak field' : 'field weak after this', 'left']]) { g.strokeStyle = mute; g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(age), m.t); g.lineTo(X(age), yS + PH); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = al; g.textBaseline = 'top'; g.fillText(lab, X(age) + (al === 'right' ? -5 : 5), m.t + 3); }
-    const seen = {}; for (const [nm, age, ea, b, eb, q] of FIELD) { const k = age.toFixed(2), sh = (seen[k] = (seen[k] || 0) + 1) > 1 ? 0.03 : 0, col = q === 'low' ? melt : q === 'ce6' ? reef : cold, x = X(age - sh), y = Y(b); g.strokeStyle = col; g.lineWidth = 1.5;
-      g.beginPath(); g.moveTo(x, Y(Math.min(BM, b + eb))); g.lineTo(x, Y(Math.max(0, b - eb))); g.moveTo(Math.max(m.l, X(age + ea)), y); g.lineTo(Math.min(m.l + pw, X(age - ea)), y); g.stroke();
-      g.beginPath(); g.arc(x, y, q === 'ce6' ? 7 : 5, 0, 6.3); if (q === 'lim') { g.fillStyle = paper; g.fill(); g.lineWidth = 2; g.strokeStyle = col; g.stroke(); } else { g.fillStyle = col; g.fill(); g.strokeStyle = paper; g.lineWidth = 1.5; g.stroke(); } }
+    for (const [nm, age, ea, b, lo, hi, q] of FIELD) { const col = q === 'ce' ? reef : q === 'ul' ? mute : cold, x = X(age), y = Y(Math.min(BM, b)); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(Math.max(m.l, X(age + ea)), y); g.lineTo(Math.min(m.l + pw, X(age - ea)), y); g.stroke();
+      if (q === 'ul') { const y1 = Math.min(Y(0), y + 16); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y1); g.stroke(); g.beginPath(); g.moveTo(x - 4, y1 - 5); g.lineTo(x, y1); g.lineTo(x + 4, y1 - 5); g.stroke(); g.beginPath(); g.arc(x, y, 4, 0, 6.3); g.fillStyle = paper; g.fill(); g.stroke(); }
+      else { g.beginPath(); g.moveTo(x, Y(Math.min(BM, hi))); g.lineTo(x, Y(Math.max(0, lo))); g.stroke(); if (hi > BM) { g.beginPath(); g.moveTo(x - 4, m.t + 6); g.lineTo(x, m.t + 1); g.lineTo(x + 4, m.t + 6); g.stroke(); } g.beginPath(); g.arc(x, y, q === 'ce' ? 6 : 4.5, 0, 6.3); g.fill(); g.strokeStyle = paper; g.lineWidth = 1.5; g.stroke(); } }
     // lower strip: share of pools whose clocks finish at each date
     const nb = nar ? 48 : 76, wd = (A0 - A1) / nb, hp = new Float64Array(nb), hq = new Float64Array(nb); let sp = 0, late = 0;
     for (let i = 0; i < EN.length; i++) { sp += EW[i]; if (EDATE[i] >= TEND * 0.999) continue; const a = AGE0 - EDATE[i] / 1000, k = Math.floor((A0 - a) / wd); if (k >= nb) { late += EW[i]; continue; } if (k < 0) continue; hp[k] += EW[i]; hq[k] += 1; }

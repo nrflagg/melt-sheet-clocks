@@ -56,10 +56,10 @@ From two independent checks of this version.
 
 ## To verify before citing
 
-- [The field-strength points in step 6 (`FIELD` in `src/ui.js`) are transcribed from a working table and have not been checked against the original papers. In particular the ages of 15465 (1.48 Ga) and 15015 (1.00 Ga) may be wrong, and 15498's age is a wide bracket.]
+- The field-strength points in step 6 (`FIELD` in `src/ui.js`) are the Apollo values compiled in Table S1 of Cai et al. (2025, the Chang'e-5 paper) from the original studies, with 15498, 15015 and 15465 from Mighani et al. (2020), plus Chang'e-5 and Chang'e-6 (Cai et al. 2024). [Three ages were unreadable in our copy of that table and were filled from the original papers: 10017 and 10049 (3.56 Ga) and 76535 (4.249 Ga). Confirm these, and the 76535 value of 40 ± 10 µT.]
 - [Pool depth and radius follow Potter et al. (2012) as used by Hurwitz & Kring (2014). Not yet updated to Citron et al. (2024).]
 - [The "mare-shaped" supply curve in step 5 is sketched after Pasckert et al. (2018), not digitised.]
 
 ## Sources
 
-Potter et al. 2012 (Icarus); Hurwitz & Kring 2014 (JGR Planets); Pasckert et al. 2018 (Icarus); Hemingway & Tikoo 2018 (JGR Planets); Jones et al. 2022 (Science Advances); Liang et al. 2024 (JGR Planets); Katz et al. 2003 (G-cubed) for mantle melting.
+Potter et al. 2012 (Icarus); Hurwitz & Kring 2014 (JGR Planets); Pasckert et al. 2018 (Icarus); Hemingway & Tikoo 2018 (JGR Planets); Jones et al. 2022 (Science Advances); Liang et al. 2024 (JGR Planets); Mighani et al. 2020 (Science Advances); Cai et al. 2024 (Nature); Cai et al. 2025 (Science Advances); Katz et al. 2003 (G-cubed) for mantle melting.
