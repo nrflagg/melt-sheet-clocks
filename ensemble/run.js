@@ -5,7 +5,7 @@ let a = seed >>> 0; const rnd = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = 
 const U = (lo, hi) => lo + (hi - lo) * rnd(), LU = (lo, hi) => Math.exp(U(Math.log(lo), Math.log(hi))); const rows = [], t0 = Date.now();
 for (let m = 0; m < N; m++) {
   const story = Math.floor(rnd() * 3);            // 0 little thorium in the mantle, 1 plenty then swept away (Jones et al. 2022), 2 plenty and it stays
-  const d = { H: U(10, 60), ks: U(1.6, 3.0), x_res: U(0.1, 1.0), Th: LU(0.3, 2.5), f_res: U(0.2, 0.8), Rlid: LU(0.15, 6), klid: LU(0.2, 1.5), story,
+  const d = { H: U(10, 80), ks: U(1.6, 3.0), x_res: U(0.1, 1.0), Th: LU(0.3, 2.5), f_res: U(0.2, 0.8), Rlid: LU(0.15, 6), klid: LU(0.2, 1.5), story,
     ThM: story === 0 ? LU(0.02, 0.05) : U(0.08, 0.15), ThSweep: story === 1 ? LU(100, 600) : 0, Tp: U(1200, 1400), dT160: U(150, 400), lam: U(120, 260), eta: LU(3e19, 3e20), d_grain: U(0.8e-3, 3e-3),
     phi_d: U(0.05, 0.40), z_reef: 0, T3: U(400, 600) };
   d.z_reef = U(2, Math.min(13, 0.65 * d.H));        // the reef sits in the upper part of the pool

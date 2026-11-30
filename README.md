@@ -31,24 +31,24 @@ To reproduce the pools (about 7 minutes on two cores):
 
 ```
 cd ensemble
-node run.js 5101 1500 a & node run.js 5202 1500 b & wait
+node run.js 6101 1500 a & node run.js 6202 1500 b & wait
 node merge.js
 cd .. && ./build.sh
 ```
 
 ## Headline numbers (this version)
 
-Pool geometry now starts from Citron et al. (2024): impact melt spread evenly over the basin floor makes a layer about 20 km thick. Potter et al. (2012) have a pool 50 km deep in the middle; that is kept as a preset.
+The starting pool is 50 km deep (Potter et al. 2012, as used by Hurwitz & Kring 2014). Citron et al. (2024) spread the impact melt evenly over the whole basin floor and get a layer about 20 km thick (their section 3.1); that is a preset.
 
 | | Clock 1 | Clock 2 | Clock 3 | Earliest mark |
 |---|---|---|---|---|
-| 20 km layer (Citron) | 18 | 9 | 36 | 36 million years after the impact |
-| 50 km central pool (Potter) | 133 | 14 | 27 | 133 |
+| 50 km central pool (Potter) | 133 | 14 | 27 | 133 million years after the impact |
+| 20 km layer over the whole floor (Citron) | 18 | 9 | 36 | 36 |
 
-- 3,000 pools, depth 10-60 km, no beliefs set: middle pool 94 million years; middle two-thirds 30 to 569; 86% are ready while the Moon's field is still strong (before 3.56 billion years ago); 1% never finish within 3 billion years.
-- By depth: 10-25 km, middle 35 million years; 25-40 km, 63; 40-60 km, 230.
-- Clock 1 is the slowest in 55% of pools and clock 3 in 45%.
-- What moves the date most: pool depth. For a 20 km layer, then how deep the reef is and the clock 3 temperature.
+- 3,000 pools, depth 10-80 km, no beliefs set: middle pool 183 million years; middle two-thirds 37 to 1,328; 74% are ready while the Moon's field is still strong (before 3.56 billion years ago); 5% never finish within 3 billion years.
+- By depth: 10-30 km, middle 40 million years; 30-55 km, 123; 55-80 km, 854.
+- Clock 1 is the slowest in 65% of pools and clock 3 in 35%.
+- What moves the date most: pool depth, then how well the rock carries heat, then where the last melt collects, then thorium in the pool.
 
 ## Known rough edges
 
@@ -56,7 +56,7 @@ From two independent checks of the previous version (pool depths 20-80 km). The 
 
 - **Reef depth drifts.** Magma let in after the pool freezes thickens the pool in the model (median 8 km, sometimes far more) and pushes the reef deeper. Holding the reef at fixed depth moved the middle date by about -15%.
 - **Re-melting.** Clock 1 is the *first* time the pool is frozen through. In about 29% of pools it turned slushy again later. Using the last time moved the middle date by about +15%.
-- **Thorium stories drive the tail.** The three stories for thorium under the basin (little to begin with; plenty then swept away, after Jones et al. 2022; plenty and it stays) each get one-third of the pools. In the current set their middle dates are 77, 97 and 150 million years. The model moves mantle thorium crudely; treat its effect as an upper limit.
+- **Thorium stories drive the tail.** The three stories for thorium under the basin (little to begin with; plenty then swept away, after Jones et al. 2022; plenty and it stays) each get one-third of the pools. In the current set their middle dates are 118, 191 and 461 million years. The model moves mantle thorium crudely; treat its effect as an upper limit.
 - **Last-melt layer is a fixed 5 km.** In a few percent of pools it ends up with more than 15 ppm thorium, and those are most of the pools that never finish.
 - **Resolution.** At the quick setting used for the 3,000 pools, clock 1 is within about 1% of a fine run (worst case 11%); clocks 2 and 3 run a few percent late and can miss a short reheating.
 - **One column.** Nothing moves sideways. A real pool was thicker in the middle than at the edges. The model does not follow a dike heating the reef.
