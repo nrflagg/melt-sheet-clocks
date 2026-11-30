@@ -8,14 +8,14 @@
     eta: ['eta', v => (v < 19.7 ? 'soft' : v > 20.3 ? 'stiff' : 'middling') + ''], dg: ['dg', v => v.toFixed(1) + ' mm'], ThM: ['ThM', v => v.toFixed(3) + ' ppm'], zExt: ['zExt', v => v + ' km'], sweep: ['sweep', v => v <= 0 ? 'not at all' : 'over about ' + v + ' million years'],
     phid: ['phid', v => Math.round(v * 100) + '% melt'], Trec: ['Trec', v => v + ' °C'], zreef: ['zreef', v => v.toFixed(1) + ' km'] };
   const D = SPA.DEFAULTS;
-  const BASE = { H: 50, ks: 2.3, Llid: 0.9, klid: 0.55, Th: 1, fres: 0.5, xres: 0.15, Tp: 1300, dT160: 275, lam: 190, eta: 20, dg: 1.6, ThM: 0.04, zExt: 500, sweep: 0 };
+  const BASE = { H: 20, ks: 2.3, Llid: 0.9, klid: 0.55, Th: 1, fres: 0.5, xres: 0.15, Tp: 1300, dT160: 275, lam: 190, eta: 20, dg: 1.6, ThM: 0.04, zExt: 500, sweep: 0 };
   const STORY = { tPoor: [0.04, 0, 'The mantle under the basin had little thorium from the start.'], tSwept: [0.12, 300, 'A thorium-rich layer under the basin, carried off to the near side by flow the impact set going (Jones et al. 2022).'], tStay: [0.12, 0, 'A thorium-rich layer under the basin that never leaves.'] };
   const PROC = ['xUp', 'xMig', 'xGate', 'xHpe', 'xTail', 'xConv', 'xKT', 'xHot'];
   const PRESETS = {
-    pub: { v: BASE, on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'A pool 50 km deep with the last, thorium-rich melt near the top, as published models have it.' },
-    base: { v: Object.assign({}, BASE, { xres: 0.9 }), on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'The same pool, but the last, thorium-rich melt sits at the bottom, where its heat is trapped.' },
-    alone: { v: BASE, on: [0, 0, 1, 1, 1, 1, 1, 1], extra: {}, note: 'The same pool cooling on its own, with nothing arriving from below.' },
-    thick: { v: Object.assign({}, BASE, { H: 70 }), on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'A pool 70 km deep, otherwise the same. The wait grows steeply with depth.' },
+    pub: { v: BASE, on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'A melt layer 20 km thick, the latest impact simulation (Citron et al. 2024), with the last, thorium-rich melt near the top.' },
+    base: { v: Object.assign({}, BASE, { xres: 0.9 }), on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'The same layer, but the last, thorium-rich melt sits at the bottom, where its heat is trapped.' },
+    alone: { v: BASE, on: [0, 0, 1, 1, 1, 1, 1, 1], extra: {}, note: 'The same layer cooling on its own, with nothing arriving from below.' },
+    thick: { v: Object.assign({}, BASE, { H: 50 }), on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'A pool 50 km deep in the middle of the basin, from an older simulation (Potter et al. 2012). The wait grows steeply with depth.' },
     bare: { v: Object.assign({}, BASE, { H: 40, ks: 3.8, Llid: 0, klid: 1, Th: 0, fres: 0, Tp: 1150, dT160: 0, eta: 21 }), on: [0, 0, 0, 0, 0, 0, 0, 0],
       extra: { Tp: -20, F0max: 0, km: 3.8, fast: 0, T0: 1250, TS: 1050, TL: 1250 },
       note: 'A hot slab in cold rock, nothing else. This is the published conductive estimate: about 5–9 million years for 40 km.' } };
@@ -208,7 +208,7 @@
     agePdf(); drawSection(); drawProfile(); sweepDraw(); ageDraw(); torDraw(); if (EN) { if (!EW) ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); }
   }
   // ---------- which settings matter ----------
-  const KN = [['H', 'How deep the melt pool is', 35, 65, v => v + ' km'], ['ks', 'How well the rock carries heat', 1.6, 3.0, v => v.toFixed(1) + ' W/m/K'], ['xres', 'Where the last melt collects', 0.15, 0.9, v => v < 0.5 ? 'near top' : 'at bottom'],
+  const KN = [['H', 'How deep the melt pool is', 15, 50, v => v + ' km'], ['ks', 'How well the rock carries heat', 1.6, 3.0, v => v.toFixed(1) + ' W/m/K'], ['xres', 'Where the last melt collects', 0.15, 0.9, v => v < 0.5 ? 'near top' : 'at bottom'],
     ['Th', 'Thorium in the pool', 0.5, 2, v => v + ' ppm'], ['Llid', 'Rubble on top: how thick', 0.2, 3, v => v + ' km'], ['xMantle', 'Melt from the mantle', 0, 1, v => v ? 'on' : 'off'],
     ['ThM', 'Thorium in the mantle (a rough guide)', 0.02, 0.12, v => v + ' ppm'], ['fres', 'Share of thorium in the last melt', 0.2, 0.8, v => Math.round(v * 100) + '%'], ['phid', 'Clock 1: melt needed to stop a dike', 0.05, 0.40, v => Math.round(v * 100) + '%'],
     ['zreef', 'Clocks 2 and 3: how deep the reef is', 3, 13, v => v + ' km'], ['Trec', 'Clock 3: how cool the reef must be', 600, 400, v => v + ' °C'], ['Tp', 'Mantle temperature', 1200, 1400, v => v + ' °C'],
@@ -250,7 +250,7 @@
   $('tor').addEventListener('click', ev => { if (!TOR.hit) return; const b = $('tor').getBoundingClientRect(), y = ev.clientY - b.top; const h = TOR.hit.find(q => y >= q[0] && y < q[1]); if (!h) return;
     const el = $(h[2]); const dt = el.closest('details'); if (dt) dt.open = true; const box = el.closest('.ctl') || el; box.scrollIntoView({ behavior: 'smooth', block: 'center' }); box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); el.focus({ preventScroll: true }); });
   // ---------- against thickness ----------
-  const SW = { curves: [], busy: false }, SWCOL = ['--ink', '--melt', '--cold', '--reef', '--mute'], SWH = []; for (let h = 20; h <= 80; h += 5) SWH.push(h);
+  const SW = { curves: [], busy: false }, SWCOL = ['--ink', '--melt', '--cold', '--reef', '--mute'], SWH = []; for (let h = 10; h <= 70; h += 5) SWH.push(h);
   function sweepLabel() {
     const mant = on('xMig') || on('xUp');
     const xr = val('xres'); return 'last melt ' + (xr <= 0.3 ? 'near the top' : xr >= 0.75 ? 'near the bottom' : 'in the middle') + '; thorium ' + val('Th').toFixed(1) + ' ppm; ' + (mant ? 'mantle thorium: ' + (val('sweep') > 0 ? 'plenty, then swept away' : val('ThM') >= 0.08 ? 'plenty, and it stays' : 'little') : 'nothing rising from below')
@@ -271,15 +271,15 @@
   function sweepDraw() {
     const [g, W, Hh] = fit($('sw')), m = { l: 50, r: 14, t: 16, b: 38 }, pw = W - m.l - m.r, ph = Hh - m.t - m.b, A0 = 4.3, A1 = 1.25;
     const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), rule = css('--rule');
-    const X = h => m.l + (h - 20) / 60 * pw, Y = t => m.t + Math.min(1, Math.max(0, (A0 - (AGE0 - Math.min(t, TEND) / 1000)) / (A0 - A1))) * ph;
+    const X = h => m.l + (h - 10) / 60 * pw, Y = t => m.t + Math.min(1, Math.max(0, (A0 - (AGE0 - Math.min(t, TEND) / 1000)) / (A0 - A1))) * ph;
     g.clearRect(0, 0, W, Hh); g.font = '12px Archivo, system-ui, sans-serif';
     g.fillStyle = mute; g.globalAlpha = 0.16; g.fillRect(m.l, Y(650), pw, Y(1050) - Y(650)); g.globalAlpha = 1;
-    g.strokeStyle = mute; g.lineWidth = 1.2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(m.l, Y(690)); g.lineTo(m.l + pw, Y(690)); g.moveTo(X(50), m.t); g.lineTo(X(50), m.t + ph); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = mute; g.lineWidth = 1.2; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(m.l, Y(690)); g.lineTo(m.l + pw, Y(690)); g.moveTo(X(50), m.t); g.lineTo(X(50), m.t + ph); g.moveTo(X(20), m.t); g.lineTo(X(20), m.t + ph); g.stroke(); g.setLineDash([]);
     g.fillStyle = mute; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.textAlign = 'left'; g.fillText('Moon\u2019s field fades after this', m.l + 6, Y(690) - 3); g.textBaseline = 'top'; g.fillText('lava plains form', m.l + 6, Y(690) + 5);
-    g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText('one impact simulation: 50 km', X(50) + 5, m.t + ph - 5);
+    g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillText('older simulation: 50 km', X(50) + 5, m.t + ph - 5); g.fillText('latest: 20 km', X(20) + 5, m.t + ph - 5);
     g.textAlign = 'right'; g.textBaseline = 'middle'; for (let a = 4.0; a >= 1.5; a -= 0.5) { g.fillText(a.toFixed(1), m.l - 6, Y((AGE0 - a) * 1000)); g.strokeStyle = rule; g.beginPath(); g.moveTo(m.l, Y((AGE0 - a) * 1000)); g.lineTo(m.l + 4, Y((AGE0 - a) * 1000)); g.stroke(); }
     g.save(); g.translate(13, m.t + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText('first dike that can leave a mark (billions of years ago)', 0, 0); g.restore();
-    g.textAlign = 'center'; g.textBaseline = 'top'; for (let h = 20; h <= 80; h += 10) g.fillText(h, X(h), m.t + ph + 5); g.fillText('how deep the melt pool was (km)', m.l + pw / 2, m.t + ph + 20);
+    g.textAlign = 'center'; g.textBaseline = 'top'; for (let h = 10; h <= 70; h += 10) g.fillText(h, X(h), m.t + ph + 5); g.fillText('how deep the melt pool was (km)', m.l + pw / 2, m.t + ph + 20);
     for (const cv of SW.curves) { const col = css(cv.col); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 2.4; g.beginPath(); cv.H.forEach((h, k) => { k ? g.lineTo(X(h), Y(cv.t[k])) : g.moveTo(X(h), Y(cv.t[k])); }); g.stroke();
       cv.H.forEach((h, k) => { g.beginPath(); g.arc(X(h), Y(cv.t[k]), 3, 0, 6.3); cv.t[k] >= TEND * 0.999 ? g.stroke() : g.fill(); }); }
     if (S.c) { const cx = Math.max(m.l, Math.min(m.l + pw, X(val('H')))), cy = Y(S.c.tOpen); g.strokeStyle = melt; g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, 8, 0, 6.3); g.stroke(); }
@@ -330,7 +330,7 @@
   // Field strength measured in returned samples. Columns: sample, age (billion years), age error, field (µT), low, high, kind.
   // kind: 'm' measured, 'ul' upper limit only (nothing found; the field was below this), 'ce' Chang'e sample.
   // Apollo values as compiled in Table S1 of Cai et al. (2025), the Chang'e-5 paper, from the original studies; 15498, 15015 and 15465 from Mighani et al. (2020);
-  // Chang'e-6 from Cai et al. (2024). 10017, 10049 and 76535 ages were unreadable in our copy of the table and are from the original papers: to be confirmed.
+  // Chang'e-6 from Cai et al. (2024). 10017 and 10049 are placed at 3.56 billion years (Weiss & Tikoo 2014); Cai's table prints 3.336 for 10049, which looks like a slip.
   const FIELD = [['76535', 4.249, 0.012, 40, 30, 50, 'm'], ['75035', 3.753, 0.009, 50.7, 37.2, 64.2, 'm'], ['75055', 3.752, 0.009, 57, 39.7, 74.3, 'm'], ['71567', 3.75, 0.01, 111, 55.5, 222, 'm'], ['10020', 3.72, 0.04, 66, 29, 103, 'm'],
     ['71505', 3.70, 0.02, 95, 47.5, 190, 'm'], ['70017', 3.7, 0.1, 42, 21, 84, 'm'], ['10017', 3.56, 0.03, 71, 50, 92, 'm'], ['10049', 3.56, 0.03, 77, 59, 95, 'm'],
     ['61195', 3.41, 0.43, 4.9, 2.4, 7.4, 'm'], ['60019', 3.35, 0.43, 1.1, 0, 3.4, 'm'], ['12017', 3.345, 0.005, 37, 0, 37, 'ul'], ['15597', 3.3, 0.2, 7, 0, 7, 'ul'], ['15016', 3.281, 0.008, 37, 0, 37, 'ul'], ['15556', 3.233, 0.007, 75, 0, 75, 'ul'],
@@ -357,7 +357,7 @@
     if (!EN || !ESTAT) return; const [g, W, Hh] = fit($('fld')), m = { l: 46, r: 14, t: 14, b: 38 }, pw = W - m.l - m.r, phAll = Hh - m.t - m.b, gap = 26, ph = Math.round((phAll - gap) * 0.6), PH = phAll - gap - ph, yS = m.t + ph + gap, A0 = 4.4, A1 = 0.2, BM = 120, nar = W < 560;
     const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), cold = css('--cold'), reef = css('--reef'), rule = css('--rule'), paper = css('--paper'); const X = a => m.l + (A0 - a) / (A0 - A1) * pw, Y = b => m.t + (1 - b / BM) * ph;
     g.clearRect(0, 0, W, Hh); g.font = '12px Archivo, system-ui, sans-serif';
-    for (const [age, lab, al] of [[3.56, nar ? 'strong field' : 'field strong before this', 'right'], [3.1, nar ? 'weak field' : 'field weak after this', 'left']]) { g.strokeStyle = mute; g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(age), m.t); g.lineTo(X(age), yS + PH); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = al; g.textBaseline = 'top'; g.fillText(lab, X(age) + (al === 'right' ? -5 : 5), m.t + 3); }
+    for (const [age, lab, al] of [[3.56, nar ? 'strong field' : 'field strong before this', 'right'], [3.19, nar ? 'weak field' : 'field weak by this', 'left']]) { g.strokeStyle = mute; g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(age), m.t); g.lineTo(X(age), yS + PH); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = al; g.textBaseline = 'top'; g.fillText(lab, X(age) + (al === 'right' ? -5 : 5), m.t + 3); }
     for (const [nm, age, ea, b, lo, hi, q] of FIELD) { const col = q === 'ce' ? reef : q === 'ul' ? mute : cold, x = X(age), y = Y(Math.min(BM, b)); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.5;
       g.beginPath(); g.moveTo(Math.max(m.l, X(age + ea)), y); g.lineTo(Math.min(m.l + pw, X(age - ea)), y); g.stroke();
       if (q === 'ul') { const y1 = Math.min(Y(0), y + 16); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y1); g.stroke(); g.beginPath(); g.moveTo(x - 4, y1 - 5); g.lineTo(x, y1); g.lineTo(x + 4, y1 - 5); g.stroke(); g.beginPath(); g.arc(x, y, 4, 0, 6.3); g.fillStyle = paper; g.fill(); g.stroke(); }
@@ -374,7 +374,7 @@
     g.font = '12px Archivo, system-ui, sans-serif'; g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, m.t, pw, ph); g.strokeRect(m.l, yS, pw, PH); g.fillStyle = mute; g.textAlign = 'center'; g.textBaseline = 'top'; for (let a = 4; a >= A1 + 0.2; a -= (nar ? 1 : 0.5)) g.fillText(a.toFixed(1), X(a), yS + PH + 5); g.fillText('billions of years ago', m.l + pw / 2, yS + PH + 20);
     g.textAlign = 'right'; g.textBaseline = 'middle'; for (const b of [0, 50, 100]) g.fillText(b, m.l - 6, Y(b)); g.save(); g.translate(13, m.t + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(nar ? 'field (µT)' : 'strength of the field (µT)', 0, 0); g.restore();
   }
-  const CV = [['pool depth (km)', r => r[0], 20, 80, [20, 50, 80], 'depth'], ['rock carries heat (W/m/K)', r => r[1], 1.6, 3.0, [1.6, 2.3, 3.0], 'heat'], ['where the last melt collects', r => r[2], 0.1, 1, [0.1, 1], 'last melt'], ['thorium (ppm)', r => Math.log10(r[3]), Math.log10(0.3), Math.log10(2.5), [0.3, 1, 2.5], 'thorium'],
+  const CV = [['pool depth (km)', r => r[0], 10, 60, [10, 35, 60], 'depth'], ['rock carries heat (W/m/K)', r => r[1], 1.6, 3.0, [1.6, 2.3, 3.0], 'heat'], ['where the last melt collects', r => r[2], 0.1, 1, [0.1, 1], 'last melt'], ['thorium (ppm)', r => Math.log10(r[3]), Math.log10(0.3), Math.log10(2.5), [0.3, 1, 2.5], 'thorium'],
     ['earliest mark (million years)', (r, i) => Math.log10(Math.max(10, Math.min(TEND, EDATE[i]))), 1, Math.log10(TEND), [10, 100, 1000], 'first mark']];
   function depDraw() {
     if (!EN || !EW) return; const cv = $('dep'), wCss = cv.parentElement.getBoundingClientRect().width, per = wCss < 620 ? 2 : 4, rows = 4 / per, ml = 50, mb = 40, cw = Math.floor((wCss - ml - 8) / per), chh = Math.min(cw, 230), Hpx = rows * (chh + mb) + 8, d = Math.min(window.devicePixelRatio || 1, 2);
@@ -407,7 +407,7 @@
   function ensRefresh() { ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); }
   if (EN) { for (const [id] of BEL) { $(id).addEventListener('input', () => { if ($(id + 's').value === '0') $(id + 's').value = '1'; ensRefresh(); }); $(id + 's').addEventListener('change', ensRefresh); }
     for (const id of ['eS0', 'eS1', 'eS2']) $(id).addEventListener('click', () => { $(id).setAttribute('aria-pressed', on(id) ? 'false' : 'true'); ensRefresh(); });
-    $('bUse').addEventListener('click', () => { $('bH').value = Math.min(80, Math.max(20, val('H'))); $('bks').value = Math.min(3, Math.max(1.6, val('ks'))); $('bx').value = Math.max(0.1, val('xres')); $('bTh').value = Math.min(2.5, Math.max(0.3, val('Th'))); for (const [id] of BEL) $(id + 's').value = '1'; const st = ['tPoor', 'tSwept', 'tStay'].map(k => on(k)); if (st.filter(Boolean).length === 1) ['eS0', 'eS1', 'eS2'].forEach((k, i) => $(k).setAttribute('aria-pressed', st[i] ? 'true' : 'false')); ensRefresh(); });
+    $('bUse').addEventListener('click', () => { $('bH').value = Math.min(60, Math.max(10, val('H'))); $('bks').value = Math.min(3, Math.max(1.6, val('ks'))); $('bx').value = Math.max(0.1, val('xres')); $('bTh').value = Math.min(2.5, Math.max(0.3, val('Th'))); for (const [id] of BEL) $(id + 's').value = '1'; const st = ['tPoor', 'tSwept', 'tStay'].map(k => on(k)); if (st.filter(Boolean).length === 1) ['eS0', 'eS1', 'eS2'].forEach((k, i) => $(k).setAttribute('aria-pressed', st[i] ? 'true' : 'false')); ensRefresh(); });
     $('bClear').addEventListener('click', () => { for (const [id] of BEL) $(id + 's').value = '0'; for (const id of ['eS0', 'eS1', 'eS2']) $(id).setAttribute('aria-pressed', 'true'); ensRefresh(); }); }
   else $('ensBox').hidden = true;
   if (EN) { $('pairs').open = window.innerWidth >= 900; $('pairs').addEventListener('toggle', cornerDraw); }
