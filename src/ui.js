@@ -12,10 +12,10 @@
   const STORY = { tPoor: [0.04, 0, 'The mantle under the basin had little thorium from the start.'], tSwept: [0.12, 300, 'A thorium-rich layer under the basin, carried off to the near side by flow the impact set going (Jones et al. 2022).'], tStay: [0.12, 0, 'A thorium-rich layer under the basin that never leaves.'] };
   const PROC = ['xUp', 'xMig', 'xGate', 'xHpe', 'xTail', 'xConv', 'xKT', 'xHot'];
   const PRESETS = {
-    pub: { v: BASE, on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'A pool 50 km deep (Potter et al. 2012) with the last, thorium-rich melt near the top, as published models have it.' },
-    base: { v: Object.assign({}, BASE, { xres: 0.9 }), on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'The same pool, but the last, thorium-rich melt sits at the bottom, where its heat is trapped.' },
-    alone: { v: BASE, on: [0, 0, 1, 1, 1, 1, 1, 1], extra: {}, note: 'The same pool cooling on its own, with nothing arriving from below.' },
-    thick: { v: Object.assign({}, BASE, { H: 20 }), on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'The same melt spread evenly over the whole basin floor: a layer about 20 km thick (Citron et al. 2024). It freezes through quickly, so the reef cooling sets the date.' },
+    pub: { v: BASE, on: [0, 0, 1, 1, 1, 1, 1, 1], extra: {}, note: 'A pool 50 km deep (Potter et al. 2012) with the last, thorium-rich melt near the top, as published models have it. It cools on its own.' },
+    base: { v: Object.assign({}, BASE, { xres: 0.9 }), on: [0, 0, 1, 1, 1, 1, 1, 1], extra: {}, note: 'The same pool, but the last, thorium-rich melt sits at the bottom, where its heat is trapped.' },
+    alone: { v: BASE, on: [1, 1, 1, 1, 1, 1, 1, 1], extra: {}, note: 'The same pool, but melt from the mantle rises into it and keeps it slushy for longer. The model handles this crudely, so read it as an upper limit.' },
+    thick: { v: Object.assign({}, BASE, { H: 20 }), on: [0, 0, 1, 1, 1, 1, 1, 1], extra: {}, note: 'The same melt spread evenly over the whole basin floor: a layer about 20 km thick (Citron et al. 2024). It freezes through quickly, so the reef cooling sets the date.' },
     bare: { v: Object.assign({}, BASE, { H: 40, ks: 3.8, Llid: 0, klid: 1, Th: 0, fres: 0, Tp: 1150, dT160: 0, eta: 21 }), on: [0, 0, 0, 0, 0, 0, 0, 0],
       extra: { Tp: -20, F0max: 0, km: 3.8, fast: 0, T0: 1250, TS: 1050, TL: 1250 },
       note: 'A hot slab in cold rock, nothing else. This is the published conductive estimate: about 5–9 million years for 40 km.' } };
@@ -28,7 +28,7 @@
     $('pNote').textContent = P.note; syncStory(); showOutputs();
   }
   const on = id => $(id).getAttribute('aria-pressed') === 'true';
-  function syncMantle() { const m = on('xUp') || on('xMig'); $('xMantle').setAttribute('aria-pressed', m ? 'true' : 'false'); $('ThM').disabled = !on('xMig'); $('ThMnote').textContent = on('xMig') ? '' : 'Has no effect while melt from the mantle is switched off. '; for (const k of ['tPoor', 'tSwept', 'tStay']) $(k).disabled = !on('xMig'); }
+  function syncMantle() { const m = on('xUp') || on('xMig'); $('xMantle').setAttribute('aria-pressed', m ? 'true' : 'false'); $('ThM').disabled = !on('xMig'); $('ThMnote').textContent = on('xMig') ? '' : 'Has no effect while melt from the mantle is switched off. '; for (const k of ['tPoor', 'tSwept', 'tStay']) $(k).disabled = !on('xMig'); for (let el = $('tNote'); el; el = el.previousElementSibling) { el.style.display = on('xMig') ? '' : 'none'; if (el.tagName === 'H2') break; } }
   function syncStory() { const m = val('ThM'), s = val('sweep'), id = s > 0 ? 'tSwept' : m >= 0.08 ? 'tStay' : 'tPoor'; for (const k of Object.keys(STORY)) $(k).setAttribute('aria-pressed', k === id ? 'true' : 'false'); $('tNote').textContent = STORY[id][2]; }
   function params(over) {
     const V = id => over && id in over ? over[id] : val(id);
@@ -224,7 +224,7 @@
       return openTimeWith(params(ov), o, c2); };
     const step = () => { if (tok !== TOR.token) return; const [k, v, side] = jobs[j]; const t = one(k, v); if (!k) base = t; else rows[KN.indexOf(k)].t[side] = t; j++;
       if (j < jobs.length) { if (j % 4 === 0) { TOR.rows = rows.filter(q => !isNaN(q.t[0]) && !isNaN(q.t[1])); TOR.base = base; TOR.stale = false; torDraw(); } setTimeout(step, 0); }
-      else { TOR.rows = rows.slice().sort((a, b) => Math.abs(b.t[1] - b.t[0]) - Math.abs(a.t[1] - a.t[0])); TOR.base = base; TOR.busy = false; TOR.stale = false; const top = TOR.rows.find(q => q.k[0] !== 'ThM');
+      else { TOR.rows = rows.slice().sort((a, b) => Math.abs(b.t[1] - b.t[0]) - Math.abs(a.t[1] - a.t[0])).filter(q => Math.abs(Math.min(TEND, q.t[1]) - Math.min(TEND, q.t[0])) >= 1); TOR.base = base; TOR.busy = false; TOR.stale = false; const top = TOR.rows.find(q => q.k[0] !== 'ThM');
         $('torStatus').textContent = 'What matters most here: ' + top.k[1].toLowerCase().replace(' (a rough guide)', '') + '. The low and high values are our best guess at the likely range. They are written at the ends of each bar. The pale bar is thorium in the mantle, which the model handles crudely.'; torDraw(); } };
     setTimeout(step, 0);
   }
@@ -287,26 +287,36 @@
     if (!SW.curves.length && !SW.started) { g.fillStyle = mute; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Working out the first curve…', m.l + pw / 2, m.t + ph * 0.3); }
   }
   // ---------- when are the anomalies from (this column) ----------
-  const SUP = ['sMod', 'sMare', 's3d', 'sSteady'], TV = []; for (let j = 0; j <= 48; j++) TV.push(j * 62.5);
+  const SUP = ['sCol', 's3d', 'sMare', 'sSteady', 'sMod'], TV = []; for (let j = 0; j <= 96; j++) TV.push(j * 31.25);
   const mareCurve = sh => [[4.25, sh], [3.75, sh], [3.6, 1], [3.2, 1], [3.0, 0.25], [2.6, 0.15], [2.5, 0.35], [2.2, 0.35], [2.1, 0]];
-  const CURVES = { sMare: mareCurve(0.3), s3d: [[3.9, 0], [3.6, 1], [2.6, 0.25], [2.4, 0.35], [1.9, 0]], sSteady: [[4.25, 1], [2.2, 1], [2.19, 0]] };
+  const CURVES = { sMare: mareCurve(0.3), s3d: [[3.9, 0], [3.6, 1], [2.6, 0.25], [2.4, 0.35], [1.9, 0]], sSteady: [[4.25, 1], [2.2, 1], [2.19, 0]], sMod: [[4.25, 1], [4.2, 1], [4.15, 0]] };
   const curve = (pts, age) => { if (age >= pts[0][0] || age <= pts[pts.length - 1][0]) return age === pts[0][0] ? pts[0][1] : 0; for (let j = 0; j < pts.length - 1; j++) if (age <= pts[j][0] && age >= pts[j + 1][0]) return pts[j][1] + (pts[j + 1][1] - pts[j][1]) * (pts[j][0] - age) / (pts[j][0] - pts[j + 1][0]); return 0; };
   const erf = x => { const s = x < 0 ? -1 : 1, a = Math.abs(x), t = 1 / (1 + 0.3275911 * a); return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a)); };
-  const fieldB = age => age > 3.56 ? 50 : age > 3.1 ? 50 - 42 * (3.56 - age) / 0.46 : 8;
-  const detect = age => 0.5 * (1 + erf(Math.log(fieldB(age) / 41) / 0.95 / Math.SQRT2));   // reef needs a median 41 uT (16-84%: 16-107), lognormal
+  // The field through time used for "strong enough": a middle value read off the measurements, with a spread of about a factor of two either way.
+  const FMED = [[4.25, 50], [3.56, 60], [3.19, 6], [2.0, 4], [1.47, 3], [0.91, 0.08], [0, 0.03]], FSIG = 0.7;
+  const fieldMed = age => { if (age >= FMED[0][0]) return FMED[0][1]; for (let j = 0; j < FMED.length - 1; j++) if (age <= FMED[j][0] && age >= FMED[j + 1][0]) { const f = (FMED[j][0] - age) / (FMED[j][0] - FMED[j + 1][0]); return Math.exp(Math.log(FMED[j][1]) + f * (Math.log(FMED[j + 1][1]) - Math.log(FMED[j][1]))); } return FMED[FMED.length - 1][1]; };
+  const pAbove = (age, need) => 0.5 * (1 - erf(Math.log(need / fieldMed(age)) / FSIG / Math.SQRT2));
+  // Field needed to magnetize rock holding fe wt% iron metal to the strength the anomalies call for. Hemingway & Tikoo (2018): about 1.6 A/m per wt% iron in a 100 µT field.
+  const FE_BASALT = 0.08, needField = fe => 100 * val('mreq') / (1.6 * fe);
+  const detect = age => pAbove(age, needField(val('feReef')));
+  let SUPC = null, SUPK = '';
+  function supplyBins(sup) { const nb = TV.length - 1, Sc = new Float64Array(nb); CURVES.sMare = mareCurve(val('shelf'));
+    if (sup === 'sCol') { const key = [val('qTh'), val('qTp'), val('qImp')].join(); if (key !== SUPK) { SUPC = SUPPLY.run({ ThM: val('qTh'), Tp0: val('qTp'), dTimp: val('qImp') }); SUPK = key; }
+      for (let k = 0; k < nb; k++) { let s = 0, c = 0; for (let i = Math.round(TV[k]); i < Math.round(TV[k + 1]) && i < SUPC.S.length; i++) { s += SUPC.S[i]; c++; } Sc[k] = c ? s / c : 0; } }
+    else for (let k = 0; k < nb; k++) Sc[k] = curve(CURVES[sup], AGE0 - 0.5 * (TV[k] + TV[k + 1]) / 1000);
+    return Sc; }
   const which = ids => ids.find(id => on(id));
   let AG = null;
   function agePdf() {
-    const r = S.r, nb = TV.length - 1, sup = which(SUP), p = new Float64Array(nb), Sc = new Float64Array(nb), tb = buoyTime(r, val('zreef')), to = Math.max(S.c.tOpen, tb); CURVES.sMare = mareCurve(val('shelf'));
-    const Vat = t => { const s = sampleAt(t); return r.Vdike[s] + r.Verupt[s]; };
+    const r = S.r, nb = TV.length - 1, sup = which(SUP), p = new Float64Array(nb), Sc = supplyBins(sup), tb = buoyTime(r, val('zreef')), to = Math.max(S.c.tOpen, tb);
     let tot = 0; for (let k = 0; k < nb; k++) { const a = TV[k], b = TV[k + 1], mid = AGE0 - 0.5 * (a + b) / 1000, f = b <= to ? 0 : (b - Math.max(a, to)) / (b - a);
-      Sc[k] = sup === 'sMod' ? Math.max(Vat(b) - Vat(a), 0) : curve(CURVES[sup], mid); p[k] = f * Sc[k] * (on('fW') ? detect(mid) : 1); tot += p[k]; }
+      p[k] = f * Sc[k] * (on('fW') ? detect(mid) : 1); tot += p[k]; }
     const any = tot > 1e-9; if (any) for (let k = 0; k < nb; k++) p[k] /= tot;
     const q = qs => { let c = 0; for (let k = 0; k < nb; k++) { if (c + p[k] >= qs) return TV[k] + (TV[k + 1] - TV[k]) * (qs - c) / Math.max(p[k], 1e-12); c += p[k]; } return TV[nb]; };
     const cum = tt => { let c = 0; for (let k = 0; k < nb; k++) { if (TV[k + 1] <= tt) c += p[k]; else { c += p[k] * Math.max(0, (tt - TV[k]) / (TV[k + 1] - TV[k])); break; } } return c; };
     AG = { p, S: Sc, sup, any, to, dense: tb >= TEND * 0.999, q16: Math.max(q(0.16), to), q50: Math.max(q(0.5), to), q84: Math.max(q(0.84), to) };
-    $('aMed').textContent = any ? (AGE0 - AG.q50 / 1000).toFixed(2) : 'none'; $('aNote').textContent = AG.dense ? 'With these densities the magma is too heavy to rise through the frozen pool, so no dike gets through.' : !any ? 'No magma arrives after the clocks have finished, so there are no dikes to date.' : ''; $('aRange').textContent = any ? (AGE0 - AG.q16 / 1000).toFixed(2) + ' to ' + (AGE0 - AG.q84 / 1000).toFixed(2) : '–';
-    $('aStrong').textContent = any ? Math.round(100 * cum((AGE0 - 3.56) * 1000)) + '%' : '–'; $('aWeak').textContent = any ? Math.round(100 * (1 - cum((AGE0 - 3.1) * 1000))) + '%' : '–';
+    $('aMed').textContent = any ? (AGE0 - AG.q50 / 1000).toFixed(2) : 'none'; $('supCtl').hidden = sup !== 'sCol'; $('oqTh').textContent = val('qTh').toFixed(2) + ' ppm'; $('oqTp').textContent = val('qTp') + ' °C'; $('oqImp').textContent = val('qImp') + ' °C'; $('aNote').textContent = AG.dense ? 'With these densities the magma is too heavy to rise through the frozen pool, so no dike gets through.' : !any ? (sup === 'sCol' && !Sc.some(x => x > 0) ? 'With these settings the mantle under the basin never melts, so no magma arrives.' : 'No magma arrives after the clocks have finished, so there are no dikes to date.') : sup === 'sCol' && SUPC ? 'In this mantle column, magma comes ' + (SUPC.tPeak < 20 ? 'in a burst right after the impact' + (isNaN(SUPC.tHump) ? '' : ', then again in a broad hump that peaks about ' + (AGE0 - SUPC.tHump / 1000).toFixed(1) + ' billion years ago') : 'in a broad hump that peaks about ' + (AGE0 - SUPC.tPeak / 1000).toFixed(1) + ' billion years ago') + '. It ends about ' + (AGE0 - SUPC.tLast / 1000).toFixed(1) + ' billion years ago.' : ''; $('aRange').textContent = any ? (AGE0 - AG.q16 / 1000).toFixed(2) + ' to ' + (AGE0 - AG.q84 / 1000).toFixed(2) : '–';
+    $('aStrong').textContent = any ? Math.round(100 * cum((AGE0 - 3.56) * 1000)) + '%' : '–'; $('aWeak').textContent = any ? Math.round(100 * (1 - cum((AGE0 - 3.19) * 1000))) + '%' : '–';
     $('orhoM').textContent = val('rhoM') + ' kg/m³'; $('orhoS').textContent = val('rhoS') + ' kg/m³'; $('ohead').textContent = val('head') + ' km'; $('oshelf').textContent = Math.round(100 * val('shelf')) + '% of peak';
   }
   function ageDraw() {
@@ -314,11 +324,11 @@
     const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), cold = css('--cold'), X = age => m.l + (A0 - age) / (A0 - A1) * pw;
     g.clearRect(0, 0, W, Hh); let mx = 1e-9, sx = 1e-9; for (let k = 0; k < nb; k++) { mx = Math.max(mx, AG.p[k]); sx = Math.max(sx, AG.S[k]); }
     g.font = '12px Archivo, system-ui, sans-serif'; g.textBaseline = 'top';
-    for (const [age, lab, al] of [[3.56, 'strong field', 'right'], [3.1, 'weak field', 'left']]) { g.strokeStyle = mute; g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(age), m.t); g.lineTo(X(age), m.t + ph); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = al; g.fillText(lab, X(age) + (al === 'right' ? -5 : 5), 6); }
+    for (const [age, lab, al] of [[3.56, 'strong field', 'right'], [3.19, 'weak field', 'left']]) { g.strokeStyle = mute; g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(age), m.t); g.lineTo(X(age), m.t + ph); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = al; g.fillText(lab, X(age) + (al === 'right' ? -5 : 5), 6); }
     if (AG.any) for (let k = 0; k < nb; k++) { const a = AGE0 - TV[k] / 1000, b = AGE0 - TV[k + 1] / 1000; if (b < A1) continue; const inr = TV[k + 1] > AG.q16 && TV[k] < AG.q84, hh = AG.p[k] / mx * ph;
       g.fillStyle = ink; g.globalAlpha = inr ? 0.85 : 0.3; g.fillRect(X(a) + 0.5, m.t + ph - hh, Math.max(1, X(b) - X(a) - 1), hh); } g.globalAlpha = 1;
-    if (AG.sup !== 'sMod') { g.strokeStyle = cold; g.lineWidth = 2; g.beginPath(); for (let k = 0; k < nb; k++) { const age = AGE0 - 0.5 * (TV[k] + TV[k + 1]) / 1000, y = m.t + ph - AG.S[k] / sx * ph * 0.6; k ? g.lineTo(X(age), y) : g.moveTo(X(age), y); } g.stroke();
-      g.fillStyle = cold; g.textAlign = 'right'; g.fillText('blue: when magma arrives (assumed)', m.l + pw - 4, m.t + 4); }
+    { g.strokeStyle = cold; g.lineWidth = 2; g.beginPath(); for (let k = 0; k < nb; k++) { const age = AGE0 - 0.5 * (TV[k] + TV[k + 1]) / 1000, y = m.t + ph - AG.S[k] / sx * ph * 0.6; k ? g.lineTo(X(age), y) : g.moveTo(X(age), y); } g.stroke();
+      g.fillStyle = cold; g.textAlign = 'right'; g.fillText(AG.sup === 'sCol' ? 'blue: when magma arrives (worked out)' : 'blue: when magma arrives (assumed)', m.l + pw - 4, m.t + 4); }
     const xo = X(AGE0 - Math.min(AG.to, TEND) / 1000); g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.moveTo(xo, m.t); g.lineTo(xo, m.t + ph); g.stroke(); g.fillStyle = ink; g.font = '700 12px Archivo, system-ui, sans-serif'; g.textAlign = xo > m.l + pw - 150 ? 'right' : 'left'; g.lineWidth = 4; g.strokeStyle = css('--paper'); { const tx = AG.to >= TEND * 0.999 ? 'never' : 'dikes can pass from here', px = xo + (g.textAlign === 'right' ? -6 : 6); g.strokeText(tx, px, m.t + 22); g.fillText(tx, px, m.t + 22); }
     if (AG.any) { const xm = X(AGE0 - AG.q50 / 1000); g.strokeStyle = melt; g.lineWidth = 3; g.beginPath(); g.moveTo(xm, m.t + 40); g.lineTo(xm, m.t + ph); g.stroke(); g.fillStyle = melt; g.textAlign = 'left'; g.lineWidth = 4; g.strokeStyle = css('--paper'); g.strokeText('typical', xm + 6, m.t + 42); g.fillText('typical', xm + 6, m.t + 42); }
     else { g.fillStyle = mute; g.font = '12px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('No dikes get through with these settings.', m.l + pw / 2, m.t + ph * 0.45); }
@@ -342,46 +352,78 @@
   function ensWeigh() {
     if (!EN) return; const n = EN.length; EW = new Float64Array(n); EDATE = new Float64Array(n); let sw = 0, sw2 = 0;
     const bel = BEL.map(([id, col, lg]) => { const s = SIG[+$(id + 's').value], lo = +$(id).min, hi = +$(id).max, f = x => lg ? Math.log(x) : x; return { col, f, mu: f(val(id)), sd: s * (f(hi) - f(lo)) }; });
-    const ok = [on('eS0'), on('eS1'), on('eS2')];
+    const ok = [1, 1, 1];
     for (let i = 0; i < n; i++) { const r = EN[i]; let w = ok[r[7]] ? 1 : 0; for (const b of bel) if (b.sd > 0) { const z = (b.f(r[b.col]) - b.mu) / b.sd; w *= Math.exp(-0.5 * z * z); } EW[i] = w; sw += w; sw2 += w * w; EDATE[i] = Math.max(r[15], r[16], r[17]); }
+    dikeCalc();
     const idx = Array.from({ length: n }, (_, i) => i).sort((a, b) => EDATE[a] - EDATE[b]); const q = p => { let c = 0; for (const i of idx) { c += EW[i]; if (c >= p * sw) return EDATE[i]; } return TEND; };
     let strong = 0, never = 0; for (let i = 0; i < n; i++) { if (EDATE[i] <= (AGE0 - 3.56) * 1000) strong += EW[i]; if (EDATE[i] >= TEND * 0.999) never += EW[i]; }
     ESTAT = { sw, ess: sw > 0 ? sw * sw / sw2 : 0, q16: q(0.16), q50: q(0.5), q84: q(0.84), strong: strong / Math.max(sw, 1e-12), never: never / Math.max(sw, 1e-12) };
     const nv = t => t >= TEND * 0.999, ag = t => nv(t) ? 'never' : (AGE0 - t / 1000).toFixed(2);
     $('eMed').textContent = sw <= 0 ? '–' : nv(ESTAT.q50) ? 'never' : words(ESTAT.q50); $('eRange').textContent = sw <= 0 ? '–' : nv(ESTAT.q16) ? 'never' : Math.round(ESTAT.q16).toLocaleString('en-US') + (nv(ESTAT.q84) ? ' or later' : ' to ' + Math.round(ESTAT.q84).toLocaleString('en-US'));
     $('eStrong').textContent = sw <= 0 ? '–' : Math.round(100 * ESTAT.strong) + '%'; $('eNever').textContent = sw <= 0 ? '–' : Math.round(100 * ESTAT.never) + '%';
-    $('eStatus').textContent = sw <= 0 ? 'No pools are allowed. Turn a thorium story back on.' : (nv(ESTAT.q50) ? '' : 'Halfway point: ' + ag(ESTAT.q50) + ' billion years ago. ') + (ESTAT.ess > n - 1 ? 'No beliefs set: all ' + n + ' pools count the same.' : 'About ' + Math.round(ESTAT.ess) + ' of the ' + n + ' pools fit your beliefs well.') + (ESTAT.ess < 100 ? ' That is few, so the numbers are rough. Loosen a belief for a steadier answer.' : '');
+    $('eStatus').textContent = sw <= 0 ? 'No pools fit.' : (nv(ESTAT.q50) ? '' : 'Halfway point: ' + ag(ESTAT.q50) + ' billion years ago. ') + (ESTAT.ess > n - 1 ? 'No beliefs set: all ' + n + ' pools count the same.' : 'About ' + Math.round(ESTAT.ess) + ' of the ' + n + ' pools fit your beliefs well.') + (ESTAT.ess < 100 ? ' That is few, so the numbers are rough. Loosen a belief for a steadier answer.' : '');
     for (const [id, , , f] of BEL) { const off = $(id + 's').value === '0'; $('o' + id).textContent = off ? 'anything' : f(val(id)); $(id).closest('.ctl').classList.toggle('off', off); }
   }
+  // Two ways a dike could make the signal, and what each needs.
+  //   A: the dike itself is the magnet (ordinary basalt, little iron metal). It only has to get through (clock 1), but needs a very strong field.
+  //   B: the dike heats the reef and the reef's new iron is the magnet. All three clocks must have finished, but a weak field is enough.
+  let DK = null; const NBY = 44, BLO = Math.log(0.03), BHI = Math.log(3000);
+  function dikeCalc() {
+    if (!EN || !EW || !AG) { DK = null; return; } const nb = TV.length - 1, n = EN.length, h1 = new Float64Array(nb + 1), h3 = new Float64Array(nb + 1); let sw = 0;
+    for (let i = 0; i < n; i++) { const w = EW[i]; sw += w; const k1 = Math.min(nb, Math.floor(EN[i][15] / (TV[1] - TV[0]))), k3 = Math.min(nb, Math.floor(EDATE[i] / (TV[1] - TV[0]))); h1[k1] += w; h3[k3] += w; }
+    const S0 = AG.S, R1 = new Float64Array(nb), R3 = new Float64Array(nb), pA = new Float64Array(nb), pB = new Float64Array(nb), Sn = new Float64Array(nb), my = new Float64Array(NBY); let c1 = 0, c3 = 0, st = 0; for (let k = 0; k < nb; k++) st += S0[k];
+    const needA = needField(FE_BASALT), needB = needField(val('feReef')); let sA = 0, sB = 0, sR = 0;
+    for (let k = 0; k < nb; k++) { R1[k] = sw > 0 ? (c1 + 0.5 * h1[k]) / sw : 0; R3[k] = sw > 0 ? (c3 + 0.5 * h3[k]) / sw : 0; c1 += h1[k]; c3 += h3[k]; const age = AGE0 - 0.5 * (TV[k] + TV[k + 1]) / 1000; Sn[k] = st > 0 ? S0[k] / st : 0;
+      pA[k] = Sn[k] * R1[k] * pAbove(age, needA); pB[k] = Sn[k] * R3[k] * pAbove(age, needB); sA += pA[k]; sB += pB[k]; const w = Sn[k] * R3[k]; sR += w;
+      if (w > 0) { const mu = Math.log(fieldMed(age)); let prev = 0; for (let j = 0; j < NBY; j++) { const top = BLO + (j + 1) * (BHI - BLO) / NBY, cdf = 0.5 * (1 + erf((top - mu) / FSIG / Math.SQRT2)); my[j] += w * (cdf - prev); prev = cdf; } } }
+    const med = (p, s) => { if (s <= 0) return NaN; let c = 0; for (let k = 0; k < nb; k++) { c += p[k]; if (c >= 0.5 * s) return 0.5 * (TV[k] + TV[k + 1]); } return NaN; };
+    DK = { Sn, pA, pB, my, needA, needB, sA, sB, sR, mA: med(pA, sA), mB: med(pB, sB), any: st > 0 };
+    const pc = x => !DK.any ? '–' : x < 0.005 ? (x <= 0 ? 'none' : 'under 1%') : Math.round(100 * x) + '%', ag = t => isNaN(t) ? '' : ', mostly near ' + (AGE0 - t / 1000).toFixed(1) + ' billion years ago';
+    $('vA').textContent = pc(sA); $('vB').textContent = pc(sB); $('vAn').textContent = 'needs about ' + Math.round(needA) + ' µT' + (sA >= 0.005 ? ag(DK.mA) : ''); $('vBn').textContent = 'needs about ' + (needB < 10 ? needB.toFixed(1) : Math.round(needB)) + ' µT' + (sB >= 0.005 ? ag(DK.mB) : '');
+    $('omreq').textContent = val('mreq').toFixed(1) + ' A/m'; $('ofeReef').textContent = val('feReef').toFixed(1) + '% by weight';
+  }
   function fieldDraw() {
-    if (!EN || !ESTAT) return; const [g, W, Hh] = fit($('fld')), m = { l: 46, r: 44, t: 14, b: 38 }, pw = W - m.l - m.r, phAll = Hh - m.t - m.b, gap = 26, ph = Math.round((phAll - gap) * 0.42), PH = phAll - gap - ph, yS = m.t + ph + gap, A0 = 4.4, A1 = 0.2, BM = 120, nar = W < 560;
-    const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), cold = css('--cold'), reef = css('--reef'), rule = css('--rule'), paper = css('--paper'); const X = a => m.l + (A0 - a) / (A0 - A1) * pw, Y = b => m.t + (1 - b / BM) * ph;
+    if (!EN || !ESTAT) return; dikeCalc(); const [g, W, Hh] = fit($('fld')), nar = W < 560, m = { l: 46, r: nar ? 44 : 104, t: 14, b: 38 }, pw = W - m.l - m.r, phAll = Hh - m.t - m.b, gap = 24;
+    const ph = Math.round((phAll - 2 * gap) * 0.42), PH = Math.round((phAll - 2 * gap) * 0.25), PD = phAll - 2 * gap - ph - PH, yS = m.t + ph + gap, yD = yS + PH + gap, A0 = 4.4, A1 = 0.2, L0 = Math.log10(0.03), L1 = Math.log10(3000);
+    const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), cold = css('--cold'), reef = css('--reef'), rule = css('--rule'), paper = css('--paper'); const X = a => m.l + (A0 - a) / (A0 - A1) * pw, Y = b => m.t + (1 - (Math.log10(Math.min(3000, Math.max(0.03, b))) - L0) / (L1 - L0)) * ph;
+    const halo = (txt, x, y) => { g.lineWidth = 4; g.strokeStyle = paper; g.strokeText(txt, x, y); g.fillText(txt, x, y); };
     g.clearRect(0, 0, W, Hh); g.font = '12px Archivo, system-ui, sans-serif';
-    for (const [age, lab, al] of [[3.56, nar ? 'strong field' : 'field strong before this', 'right'], [3.19, nar ? 'weak field' : 'field weak by this', 'left']]) { g.strokeStyle = mute; g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(age), m.t); g.lineTo(X(age), yS + PH); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = al; g.textBaseline = 'top'; g.fillText(lab, X(age) + (al === 'right' ? -5 : 5), m.t + 3); }
-    for (const [nm, age, ea, b, lo, hi, q] of FIELD) { const col = q === 'ce' ? reef : q === 'ul' ? mute : cold, x = X(age), y = Y(Math.min(BM, b)); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.5;
+    // top: the field
+    g.strokeStyle = rule; g.lineWidth = 1; for (const b of [0.1, 1, 10, 100, 1000]) { g.beginPath(); g.moveTo(m.l, Y(b)); g.lineTo(m.l + pw, Y(b)); g.stroke(); }
+    g.fillStyle = cold; g.globalAlpha = 0.13; g.beginPath(); for (let a = AGE0; a >= A1; a -= 0.02) g.lineTo(X(a), Y(fieldMed(a) * Math.exp(FSIG))); for (let a = A1; a <= AGE0; a += 0.02) g.lineTo(X(a), Y(fieldMed(a) * Math.exp(-FSIG))); g.closePath(); g.fill(); g.globalAlpha = 1;
+    for (const [age, lab, al] of [[3.56, nar ? 'strong' : 'field strong before this', 'right'], [3.19, nar ? 'weak' : 'field weak by this', 'left']]) { g.strokeStyle = mute; g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(age), m.t); g.lineTo(X(age), yD + PD); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = al; g.textBaseline = 'bottom'; g.fillText(lab, X(age) + (al === 'right' ? -5 : 5), m.t + ph - 3); }
+    for (const [nm, age, ea, b, lo, hi, q] of FIELD) { const col = q === 'ce' ? reef : q === 'ul' ? mute : cold, x = X(age), y = Y(b); g.strokeStyle = col; g.fillStyle = col; g.lineWidth = 1.5;
       g.beginPath(); g.moveTo(Math.max(m.l, X(age + ea)), y); g.lineTo(Math.min(m.l + pw, X(age - ea)), y); g.stroke();
-      if (q === 'ul') { const y1 = Math.min(Y(0), y + 16); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y1); g.stroke(); g.beginPath(); g.moveTo(x - 4, y1 - 5); g.lineTo(x, y1); g.lineTo(x + 4, y1 - 5); g.stroke(); g.beginPath(); g.arc(x, y, 4, 0, 6.3); g.fillStyle = paper; g.fill(); g.stroke(); }
-      else { g.beginPath(); g.moveTo(x, Y(Math.min(BM, hi))); g.lineTo(x, Y(Math.max(0, lo))); g.stroke(); if (hi > BM) { g.beginPath(); g.moveTo(x - 4, m.t + 6); g.lineTo(x, m.t + 1); g.lineTo(x + 4, m.t + 6); g.stroke(); } g.beginPath(); g.arc(x, y, q === 'ce' ? 6 : 4.5, 0, 6.3); g.fill(); g.strokeStyle = paper; g.lineWidth = 1.5; g.stroke(); } }
-    // lower strip: share of pools whose clocks finish at each date
-    const nb = nar ? 60 : 105, wd = (A0 - A1) / nb, hp = new Float64Array(nb), hq = new Float64Array(nb); let sp = 0, late = 0;
-    for (let i = 0; i < EN.length; i++) { sp += EW[i]; if (EDATE[i] >= TEND * 0.999) continue; const a = AGE0 - EDATE[i] / 1000, k = Math.floor((A0 - a) / wd); if (k >= nb) { late += EW[i]; continue; } if (k < 0) continue; hp[k] += EW[i]; hq[k] += 1; }
+      if (q === 'ul') { const y1 = Math.min(m.t + ph, y + 16); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y1); g.stroke(); g.beginPath(); g.moveTo(x - 4, y1 - 5); g.lineTo(x, y1); g.lineTo(x + 4, y1 - 5); g.stroke(); g.beginPath(); g.arc(x, y, 4, 0, 6.3); g.fillStyle = paper; g.fill(); g.stroke(); }
+      else { g.beginPath(); g.moveTo(x, Y(hi)); g.lineTo(x, Y(lo)); g.stroke(); g.beginPath(); g.arc(x, y, q === 'ce' ? 6 : 4.5, 0, 6.3); g.fill(); g.strokeStyle = paper; g.lineWidth = 1.5; g.stroke(); } }
+    if (DK) { g.font = '700 12px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; for (const [need, col, lab] of [[DK.needA, melt, nar ? 'needed: basalt' : 'needed if the dike’s own basalt is the magnet'], [DK.needB, reef, nar ? 'needed: reef iron' : 'needed if the reef’s new iron is the magnet']]) { const y = Y(need); g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(m.l, y); g.lineTo(m.l + pw + (nar ? 0 : m.r - 22), y); g.stroke(); g.fillStyle = col; g.textBaseline = 'bottom'; halo(lab + ': ' + (need < 10 ? need.toFixed(1) : Math.round(need)) + ' µT', m.l + pw - 6, y - 3); }
+      g.font = '12px Archivo, system-ui, sans-serif';
+      if (!nar && DK.sR > 0) { let mx = 1e-12; for (let j = 0; j < NBY; j++) mx = Math.max(mx, DK.my[j]); const x0 = m.l + pw + 8, wM = m.r - 32; g.fillStyle = ink; g.globalAlpha = 0.45; for (let j = 0; j < NBY; j++) { const b0 = Math.exp(BLO + j * (BHI - BLO) / NBY), b1 = Math.exp(BLO + (j + 1) * (BHI - BLO) / NBY), ya = Y(b1), yb = Y(b0); g.fillRect(x0, ya + 0.5, DK.my[j] / mx * wM, Math.max(1, yb - ya - 1)); } g.globalAlpha = 1;
+        g.save(); g.translate(W - 4, m.t + ph / 2); g.rotate(-Math.PI / 2); g.fillStyle = mute; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('field when dikes reach a ready reef', 0, 0); g.restore(); } }
+    const xi = X(AGE0); g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xi, m.t); g.lineTo(xi, yD + PD); g.stroke(); g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'top'; halo('impact', xi + 4, m.t + 4);
+    // middle strip: when the pools are ready
+    const nb = nar ? 60 : 105, wd = (A0 - A1) / nb, hp = new Float64Array(nb), hq = new Float64Array(nb); let sp = 0;
+    for (let i = 0; i < EN.length; i++) { sp += EW[i]; if (EDATE[i] >= TEND * 0.999) continue; const a = AGE0 - EDATE[i] / 1000, k = Math.floor((A0 - a) / wd); if (k < 0 || k >= nb) continue; hp[k] += EW[i]; hq[k] += 1; }
     let mx = 1e-12; for (let k = 0; k < nb; k++) { hp[k] /= Math.max(sp, 1e-12); hq[k] /= EN.length; mx = Math.max(mx, hp[k], hq[k]); }
     for (let k = 0; k < nb; k++) { const x0 = X(A0 - k * wd), x1 = X(A0 - (k + 1) * wd), t0 = (AGE0 - (A0 - k * wd)) * 1000, t1 = t0 + wd * 1000, inr = t1 > ESTAT.q16 && t0 < ESTAT.q84; g.fillStyle = ink; g.globalAlpha = inr ? 0.5 : 0.22; const hh = hp[k] / mx * (PH - 4); g.fillRect(x0 + 0.5, yS + PH - hh, Math.max(1, x1 - x0 - 1), hh); } g.globalAlpha = 1;
     g.strokeStyle = mute; g.lineWidth = 1.5; g.beginPath(); for (let k = 0; k < nb; k++) { const x0 = X(A0 - k * wd), x1 = X(A0 - (k + 1) * wd), y = yS + PH - hq[k] / mx * (PH - 4); k ? g.lineTo(x0, y) : g.moveTo(x0, y); g.lineTo(x1, y); } g.stroke();
-    const xi = X(AGE0); g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xi, m.t); g.lineTo(xi, yS + PH); g.stroke(); g.fillStyle = ink; g.textAlign = 'left'; g.textBaseline = 'top'; g.lineWidth = 4; g.strokeStyle = paper; g.strokeText('impact', xi + 4, nar ? m.t + ph - 30 : m.t + 20); g.fillText('impact', xi + 4, nar ? m.t + ph - 30 : m.t + 20);
-    if (S.c && !S.c.censored && S.c.tOpen > 0) { const xs = X(AGE0 - S.c.tOpen / 1000); g.fillStyle = melt; g.beginPath(); g.moveTo(xs - 7, yS - 11); g.lineTo(xs + 7, yS - 11); g.lineTo(xs, yS + 1); g.closePath(); g.fill(); g.strokeStyle = melt; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xs, yS); g.lineTo(xs, yS + PH); g.stroke();
-      g.font = '12px Archivo, system-ui, sans-serif'; g.textBaseline = 'bottom'; g.textAlign = xs > m.l + pw - 200 ? 'right' : 'left'; g.fillText((nar ? 'step 1 pool' : 'the one pool in step 1: ' + words(S.c.tOpen)), xs + (g.textAlign === 'right' ? -10 : 10), yS - 1); }
-    // running total: share of pools ready by each date
+    if (S.c && !S.c.censored && S.c.tOpen > 0) { const xs = X(AGE0 - S.c.tOpen / 1000); g.fillStyle = melt; g.beginPath(); g.moveTo(xs - 6, yS - 10); g.lineTo(xs + 6, yS - 10); g.lineTo(xs, yS + 1); g.closePath(); g.fill(); g.strokeStyle = melt; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xs, yS); g.lineTo(xs, yS + PH); g.stroke();
+      g.textBaseline = 'bottom'; g.textAlign = 'left'; g.fillText(nar ? 'step 1 pool' : 'the one pool in step 1: ' + words(S.c.tOpen), xs + 10, yS - 1); }
     const YC = f => yS + PH - f * (PH - 4), y50 = YC(0.5); g.strokeStyle = mute; g.lineWidth = 1; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(m.l, y50); g.lineTo(m.l + pw, y50); g.stroke(); g.setLineDash([]);
-    g.fillStyle = mute; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('100%', m.l + pw + 5, YC(1) + 4); g.fillText('half', m.l + pw + 5, y50); g.fillText('0', m.l + pw + 5, YC(0) - 4);
-    if (ESTAT.sw > 0) { let c = 0; g.strokeStyle = reef; g.lineWidth = 3; g.beginPath(); g.moveTo(X(AGE0), YC(0)); for (let k = 0; k < nb; k++) { if (A0 - (k + 1) * wd > AGE0) continue; c += hp[k]; g.lineTo(X(A0 - (k + 1) * wd), YC(Math.min(1, c))); } g.stroke();
-      g.font = '700 12px Archivo, system-ui, sans-serif'; g.lineWidth = 4; g.strokeStyle = paper; g.textBaseline = 'bottom';
-      if (ESTAT.q50 < TEND * 0.999) { const xm = X(AGE0 - ESTAT.q50 / 1000), lab = 'half the pools are ready by here: ' + words(ESTAT.q50) + ' after the impact'; g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xm, y50); g.lineTo(xm, yS + PH); g.stroke(); g.fillStyle = reef; g.beginPath(); g.arc(xm, y50, 6, 0, 6.3); g.fill(); g.strokeStyle = paper; g.lineWidth = 2; g.stroke();
-        g.fillStyle = ink; g.lineWidth = 4; const right = xm < m.l + pw * 0.55; g.textAlign = right ? 'left' : 'right'; const tx = xm + (right ? 10 : -10), txt = nar ? 'half are ready by here' : lab; g.strokeText(txt, tx, y50 - 6); g.fillText(txt, tx, y50 - 6); }
-      else { g.fillStyle = ink; g.textAlign = 'right'; g.strokeText('fewer than half are ever ready', m.l + pw - 8, y50 - 6); g.fillText('fewer than half are ever ready', m.l + pw - 8, y50 - 6); } g.font = '12px Archivo, system-ui, sans-serif'; }
-    g.fillStyle = ink; g.font = '700 12px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top'; 
-    g.font = '12px Archivo, system-ui, sans-serif'; g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, m.t, pw, ph); g.strokeRect(m.l, yS, pw, PH); g.fillStyle = mute; g.textAlign = 'center'; g.textBaseline = 'top'; for (let a = 4; a >= A1 + 0.2; a -= (nar ? 1 : 0.5)) g.fillText(a.toFixed(1), X(a), yS + PH + 5); g.fillText('billions of years ago', m.l + pw / 2, yS + PH + 20);
-    g.textAlign = 'right'; g.textBaseline = 'middle'; for (const b of [0, 50, 100]) g.fillText(b, m.l - 6, Y(b)); g.save(); g.translate(13, m.t + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.fillText(nar ? 'field (µT)' : 'strength of the field (µT)', 0, 0); g.restore();
+    g.fillStyle = mute; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('all', m.l + pw + 5, YC(1) + 4); g.fillText('half', m.l + pw + 5, y50); g.fillText('none', m.l + pw + 5, YC(0) - 4);
+    if (ESTAT.sw > 0) { let c = 0; g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); g.moveTo(X(AGE0), YC(0)); for (let k = 0; k < nb; k++) { if (A0 - (k + 1) * wd > AGE0) continue; c += hp[k]; g.lineTo(X(A0 - (k + 1) * wd), YC(Math.min(1, c))); } g.stroke();
+      g.font = '700 12px Archivo, system-ui, sans-serif'; g.textBaseline = 'bottom'; g.fillStyle = ink;
+      if (ESTAT.q50 < TEND * 0.999) { const xm = X(AGE0 - ESTAT.q50 / 1000); g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.moveTo(xm, y50); g.lineTo(xm, yS + PH); g.stroke(); g.beginPath(); g.arc(xm, y50, 6, 0, 6.3); g.fill(); g.strokeStyle = paper; g.lineWidth = 2; g.stroke();
+        const right = xm < m.l + pw * 0.55; g.textAlign = right ? 'left' : 'right'; halo(nar ? 'half the pools ready' : 'half the pools are ready by here: ' + words(ESTAT.q50) + ' after the impact', xm + (right ? 10 : -10), y50 - 6); }
+      else { g.textAlign = 'right'; halo('fewer than half are ever ready', m.l + pw - 8, y50 - 6); } g.font = '12px Archivo, system-ui, sans-serif'; }
+    // bottom strip: when magma comes, and which dikes leave a mark
+    if (DK && DK.any) { const nk = TV.length - 1; let mk = 1e-12; for (let k = 0; k < nk; k++) mk = Math.max(mk, DK.Sn[k]); const YD = v => yD + PD - v / mk * (PD - 6), fillP = (p, col, al) => { g.fillStyle = col; g.globalAlpha = al; g.beginPath(); g.moveTo(X(AGE0), yD + PD); for (let k = 0; k < nk; k++) { const a = AGE0 - TV[k] / 1000, b = AGE0 - TV[k + 1] / 1000; if (b < A1) break; g.lineTo(X(a), YD(p[k])); g.lineTo(X(b), YD(p[k])); } g.lineTo(X(Math.max(A1, AGE0 - TV[nk] / 1000)), yD + PD); g.closePath(); g.fill(); g.globalAlpha = 1; };
+      fillP(DK.pB, reef, 0.75); fillP(DK.pA, melt, 0.85);
+      g.strokeStyle = cold; g.lineWidth = 2; g.beginPath(); g.moveTo(X(AGE0), YD(DK.Sn[0])); for (let k = 0; k < nk; k++) { const a = AGE0 - TV[k] / 1000, b = AGE0 - TV[k + 1] / 1000; if (b < A1) break; g.lineTo(X(a), YD(DK.Sn[k])); g.lineTo(X(b), YD(DK.Sn[k])); } g.stroke();
+      g.font = '700 12px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'top'; g.fillStyle = cold; halo(nar ? 'blue: magma supply' : 'blue line: when magma comes', m.l + pw - 6, yD + 4); g.fillStyle = reef; halo(nar ? 'green: marks via reef' : 'green: dikes that leave a mark through the reef', m.l + pw - 6, yD + 20); g.fillStyle = melt; halo(nar ? 'red: marks via basalt' : 'red: dikes that leave a mark on their own', m.l + pw - 6, yD + 36); g.font = '12px Archivo, system-ui, sans-serif'; }
+    else { g.fillStyle = mute; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('No magma arrives with the step 5 settings.', m.l + pw / 2, yD + PD / 2); }
+    g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, m.t, pw, ph); g.strokeRect(m.l, yS, pw, PH); g.strokeRect(m.l, yD, pw, PD); g.fillStyle = mute; g.textAlign = 'center'; g.textBaseline = 'top'; for (let a = 4; a >= A1 + 0.2; a -= (nar ? 1 : 0.5)) g.fillText(a.toFixed(1), X(a), yD + PD + 5); g.fillText('billions of years ago', m.l + pw / 2, yD + PD + 20);
+    g.textAlign = 'right'; g.textBaseline = 'middle'; for (const b of [0.1, 1, 10, 100, 1000]) g.fillText(b, m.l - 5, Y(b)); g.save(); g.translate(2, m.t + ph / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(nar ? 'field (µT)' : 'strength of the field (µT)', 0, 0); g.restore();
   }
   const CV = [['pool depth (km)', r => r[0], 10, 80, [10, 45, 80], 'depth'], ['rock carries heat (W/m/K)', r => r[1], 1.6, 3.0, [1.6, 2.3, 3.0], 'heat'], ['where the last melt collects', r => r[2], 0.1, 1, [0.1, 1], 'last melt'], ['thorium (ppm)', r => Math.log10(r[3]), Math.log10(0.3), Math.log10(2.5), [0.3, 1, 2.5], 'thorium'],
     ['earliest mark (million years)', (r, i) => Math.log10(Math.max(10, Math.min(TEND, EDATE[i]))), 1, Math.log10(TEND), [10, 100, 1000], 'first mark']];
@@ -415,13 +457,12 @@
   }
   function ensRefresh() { ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); }
   if (EN) { for (const [id] of BEL) { $(id).addEventListener('input', () => { if ($(id + 's').value === '0') $(id + 's').value = '1'; ensRefresh(); }); $(id + 's').addEventListener('change', ensRefresh); }
-    for (const id of ['eS0', 'eS1', 'eS2']) $(id).addEventListener('click', () => { $(id).setAttribute('aria-pressed', on(id) ? 'false' : 'true'); ensRefresh(); });
-    $('bUse').addEventListener('click', () => { $('bH').value = Math.min(80, Math.max(10, val('H'))); $('bks').value = Math.min(3, Math.max(1.6, val('ks'))); $('bx').value = Math.max(0.1, val('xres')); $('bTh').value = Math.min(2.5, Math.max(0.3, val('Th'))); for (const [id] of BEL) $(id + 's').value = '1'; const st = ['tPoor', 'tSwept', 'tStay'].map(k => on(k)); if (st.filter(Boolean).length === 1) ['eS0', 'eS1', 'eS2'].forEach((k, i) => $(k).setAttribute('aria-pressed', st[i] ? 'true' : 'false')); ensRefresh(); });
-    $('bClear').addEventListener('click', () => { for (const [id] of BEL) $(id + 's').value = '0'; for (const id of ['eS0', 'eS1', 'eS2']) $(id).setAttribute('aria-pressed', 'true'); ensRefresh(); }); }
+    $('bUse').addEventListener('click', () => { $('bH').value = Math.min(80, Math.max(10, val('H'))); $('bks').value = Math.min(3, Math.max(1.6, val('ks'))); $('bx').value = Math.max(0.1, val('xres')); $('bTh').value = Math.min(2.5, Math.max(0.3, val('Th'))); for (const [id] of BEL) $(id + 's').value = '1'; ensRefresh(); });
+    $('bClear').addEventListener('click', () => { for (const [id] of BEL) $(id + 's').value = '0'; ensRefresh(); }); }
   else $('ensBox').hidden = true;
   if (EN) { $('pairs').open = window.innerWidth >= 900; $('pairs').addEventListener('toggle', cornerDraw); }
   // ---------- wiring ----------
-  const MODEL = ['H', 'ks', 'Llid', 'klid', 'Th', 'fres', 'xres', 'Tp', 'dT160', 'lam', 'eta', 'dg', 'ThM', 'zExt', 'phid', 'sweep'], INSTANT = ['Trec', 'zreef', 'shelf', 'rhoM', 'rhoS', 'head'];
+  const MODEL = ['H', 'ks', 'Llid', 'klid', 'Th', 'fres', 'xres', 'Tp', 'dT160', 'lam', 'eta', 'dg', 'ThM', 'zExt', 'phid', 'sweep'], INSTANT = ['Trec', 'zreef', 'shelf', 'rhoM', 'rhoS', 'head', 'qTh', 'qTp', 'qImp', 'mreq', 'feReef'];
   for (const id of MODEL) { $(id).addEventListener('input', () => { if (['Tp', 'Th', 'ks'].includes(id)) S.force = {}; if (id === 'ThM' || id === 'sweep') syncStory(); $('pNote').textContent = ''; showOutputs(); schedule(true); }); $(id).addEventListener('change', () => schedule(false)); }
   for (const id of INSTANT) $(id).addEventListener('input', () => { if (id === 'shelf' && which(SUP) !== 'sMare') for (const o of SUP) $(o).setAttribute('aria-pressed', o === 'sMare' ? 'true' : 'false');
     showOutputs(); update(); });

@@ -10,7 +10,7 @@ for (let m = 0; m < N; m++) {
     phi_d: U(0.05, 0.40), z_reef: 0, T3: U(400, 600) };
   d.z_reef = U(2, Math.min(13, 0.65 * d.H));        // the reef sits in the upper part of the pool
   const p = Object.assign({}, SPA.DEFAULTS, d, { Llid: Math.min(5, Math.max(0.1, d.Rlid * d.klid)), phi_gate: d.phi_d, zExt: 500, ThFloor: 0.03 });
-  const r = SPA.run(p, { hpe: 1, tail: 1, migr: 1, upwell: 1, gate: 1, nm: 0.4, dzKm: 1, nSamp: 180 });
+  const r = SPA.run(p, { hpe: 1, tail: 1, migr: 0, upwell: 0, gate: 1, nm: 0.4, dzKm: 1, nSamp: 180 });
   const c3 = SPA.clocks(r, { phi_d: d.phi_d, T_rec: d.T3, z_reef: d.z_reef }), c2 = SPA.clocks(r, { phi_d: d.phi_d, T_rec: 770, z_reef: d.z_reef });
   rows.push([d.H, d.ks, d.x_res, d.Th, d.f_res, p.Llid, d.klid, story, d.ThM, d.ThSweep, d.Tp, d.dT160, d.phi_d, d.z_reef, d.T3, r.tRigidFirst, c2.tCold, c3.tCold, r.resid].map(x => +x.toPrecision(4)));
   if ((m + 1) % 250 === 0) console.log(m + 1, ((Date.now() - t0) / 1e3).toFixed(0) + 's');
