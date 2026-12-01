@@ -85,6 +85,7 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
 #belCtl select{width:100%;min-height:36px;margin-top:4px;font:inherit;background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:0 8px}
 #figFld{height:clamp(560px,70vw,760px)}
 #supCtl[hidden]{display:none!important}
+#figSp{height:clamp(560px,66vw,740px)}
 #figTor canvas{position:static;display:block;width:100%}
 .flash{animation:fl 1.6s ease-out}
 @keyframes fl{0%{background:color-mix(in srgb,var(--cold) 30%,transparent)}100%{background:transparent}}
@@ -258,6 +259,7 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
         <span><i class="sw" style="background:var(--cold);opacity:.3"></i>pale band: the field history used here</span>
         <span>each line up the side is ten times the one below</span>
         <span><i style="border-color:var(--melt);border-top-width:3px"></i>red line: field needed if the dike's own basalt is the magnet</span>
+        <span><i style="border-color:var(--melt);border-top-style:dotted"></i>dotted red: the same for a published model that needs weaker magnetization</span>
         <span><i style="border-color:var(--reef);border-top-width:3px"></i>green line: field needed if the reef's new iron is the magnet</span>
         <span><i class="sw" style="background:var(--ink);opacity:.45"></i>bars at right: the field at the times dikes reach a ready reef</span>
         <span><b>Middle.</b></span>
@@ -274,9 +276,15 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
         <div class="first"><b id="vB">–</b><span>of the magma leaves a mark <b>through the reef</b>: <span id="vBn"></span></span></div>
         <div><b id="vA">–</b><span>of the magma leaves a mark <b>on its own</b>, as ordinary basalt: <span id="vAn"></span></span></div>
       </div>
+      <div class="playrow" style="flex-wrap:wrap"><span>How the reef forms</span><div class="presets" style="margin:0" role="group" aria-label="How the reef forms">
+        <button id="rSet" aria-pressed="true">Crystals sink into a thick, lean zone (Hurwitz &amp; Kring)</button><button id="rIn" aria-pressed="false">A thin, rich layer grows on the floor (Latypov)</button><button id="rHy" aria-pressed="false">Thick zone, but iron limited by the pool's own reducing gas</button>
+      </div></div>
+      <div class="status" id="reefRead" aria-live="polite"></div>
       <div id="magCtl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 24px;padding:0 14px">
-        <div class="ctl"><label for="mreq">How strongly magnetized the source must be <output id="omreq"></output></label><input id="mreq" type="range" min="0.5" max="2" step="0.1" value="1"><small>Set by the size of the measured signals. Published estimates for narrow buried sources run from 0.5 to 2 A/m.</small></div>
-        <div class="ctl"><label for="feReef">Iron metal made in the reef <output id="ofeReef"></output></label><input id="feReef" type="range" min="0.3" max="11" step="0.1" value="3"><small>Ordinary lava-plain basalt has about 0.08%. Turning all the ilmenite in a titanium-rich rock to iron gives about 11%.</small></div>
+        <div class="ctl"><label for="mreq">How strongly magnetized the source must be <output id="omreq"></output></label><input id="mreq" type="range" min="0.1" max="2" step="0.02" value="1"><small>What the measured signals fix is this strength times the size of the source. Purucker et al. (2012) fit a wide, crust-deep swarm at 0.22 A/m. Hemingway and Tikoo (2018) find 0.5 to 2 A/m for narrow, shallow sources.</small>
+          <div class="presets" style="margin:6px 0 0"><button id="mPur">Purucker et al.: 0.22</button><button id="mHT">Hemingway &amp; Tikoo: 1</button></div></div>
+<div class="ctl"><label for="ilm">Ilmenite in the reef <output id="oilm"></output></label><input id="ilm" type="range" min="1" max="10" step="0.25" value="4"><small>Hurwitz and Kring (2014) give under 1% to about 4%. A titanium budget for the same melt allows up to about 9%.</small></div>
+        <div class="ctl"><label for="fred">Share of that ilmenite turned to iron <output id="ofred"></output></label><input id="fred" type="range" min="0.05" max="0.6" step="0.05" value="0.3"><small>Liang et al. (2024) reach up to 60% in the laboratory.</small></div>
       </div>
       <div class="read" aria-live="polite">
         <div class="first"><b id="eMed">–</b><span>after the impact: half of the pools are ready for a dike by then, and half are later</span></div>
@@ -303,12 +311,53 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
     </div>
   </section>
 
+  <section class="step" id="spBox">
+    <h2>7. Across the basin, south to north</h2>
+    <p class="lede">The melt was not the same thickness everywhere. Thin melt freezes fast, so it is ready for dikes early, but it grows only a thin reef. Thick melt grows a thick reef but is ready late or never. This slice runs along the long axis of the basin, from its southern rim to its northern rim. It sets what the model predicts against where the magnetic signals are.</p>
+    <div class="rec">
+      <div class="playrow" style="flex-wrap:wrap"><span>Shape of the melt</span><div class="presets" style="margin:0" role="group" aria-label="Shape of the melt">
+        <button id="spPot" aria-pressed="true">Deep central pool (Potter; Hurwitz &amp; Kring)</button><button id="spGen" aria-pressed="false">Where the simulation leaves it (Citron)</button><button id="spCit" aria-pressed="false">Spread evenly, about 18 km (Citron)</button><button id="spVau" aria-pressed="false">Spread evenly, 25 km (Vaughan)</button>
+      </div></div>
+      <div class="playrow" id="spDirRow" style="flex-wrap:wrap"><span>The impact was travelling</span><div class="presets" style="margin:0" role="group" aria-label="Direction of the impact">
+        <button id="spDirN" aria-pressed="true">north (Wieczorek; Citron's preferred)</button><button id="spDirS" aria-pressed="false">south (Andrews-Hanna)</button><button id="spDeb" aria-pressed="false">show impactor and mantle debris on the rim</button>
+      </div></div>
+      <div class="fig" id="figSp"><canvas id="sp" aria-label="A south to north slice across the basin: melt thickness, the date a dike could first leave a mark, and the share of magma that can leave a mark, against distance"></canvas></div>
+      <div class="key">
+        <span><b>Top.</b> <i class="sw" style="background:var(--melt)"></i>melt, drawn to depth</span>
+        <span><i class="sw" style="background:var(--reef)"></i>reef, worked out from the melt thickness</span>
+        <span><i class="sw" style="background:var(--cold)"></i>bars above the slice: where things are on the Moon</span>
+        <span><b>Middle.</b> <i style="border-color:var(--ink);border-top-width:3px"></i>date a dike could first leave a mark: half the pools of that thickness; band: middle two-thirds</span>
+        <span><b>Bottom.</b> <i class="sw" style="background:var(--reef)"></i>share of the magma that can leave a mark there</span>
+        <span><i style="border-color:var(--cold);border-top-width:3px"></i>blue line: measured field strength along the same line (Purucker et al. 2012), scaled to its highest point</span>
+        <span><i style="border-color:var(--ink);border-top-width:3px"></i>line: that share times the thickness of the reef, a guide to how strong the signal would be (scaled to its highest point)</span>
+      </div>
+      <div class="read" aria-live="polite">
+        <div class="first"><b id="spN">–</b><span>of the magma can leave a mark near the <b>northern rim</b></span></div>
+        <div><b id="spC">–</b><span>at the <b>center</b></span></div>
+        <div><b id="spS">–</b><span>near the <b>southern rim</b></span></div>
+      </div>
+      <div class="status" id="spStatus" aria-live="polite"></div>
+      <details class="pairs"><summary>Draw my own melt shape</summary>
+      <div id="spCtl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 22px;padding:0 14px">
+        <div class="ctl"><label for="spHc">Melt thickness in the middle <output id="ospHc"></output></label><input id="spHc" type="range" min="10" max="80" step="1" value="50"></div>
+        <div class="ctl"><label for="spHm">Melt thickness at the edges <output id="ospHm"></output></label><input id="spHm" type="range" min="2" max="40" step="1" value="8"></div>
+        <div class="ctl"><label for="spW">How wide the deep part is <output id="ospW"></output></label><input id="spW" type="range" min="100" max="900" step="25" value="300"></div>
+        <div class="ctl"><label for="spA">Melt pushed toward the south <output id="ospA"></output></label><input id="spA" type="range" min="-0.8" max="0.8" step="0.05" value="0"><small>An impact arriving at an angle pushes melt the way it was travelling.</small></div>
+
+      </div>
+      </details>
+      <div class="status">Each point along the slice uses the pools from step 6 that have that melt thickness, with the beliefs set there. The supply of magma and the field history are the same everywhere along the slice, from steps 5 and 6. So any difference from south to north comes from the melt thickness alone.</div>
+    </div>
+  </section>
+
   <div class="how">
     <p><b>The idea.</b> The reef is a layer near the top of the frozen pool, rich in ilmenite. Heat turns ilmenite into iron, and iron records the Moon's magnetic field as it cools. A dike that cuts up through the pool heats a strip of the reef. That strip then records the field of the day. So a magnetic stripe is as old as its dike.</p>
     <p><b>Two questions, kept apart.</b> When is the pool ready for a dike? That is steps 1 to 4, and it is a cooling question. When did magma come, and was the field strong enough? That is steps 5 and 6. By default the pool cools on its own. Melt rising into the pool from below can be switched on in step 1; it delays clock 1, but the model handles it crudely, so read that as an upper limit.</p>
     <p><b>The three clocks.</b> One: the pool must freeze all the way down, or the dike cannot get through. Two: the reef must be below 770 °C, or iron in it cannot hold a field. Three: the reef must be below about 500 °C, so its ilmenite has stopped changing on its own and it takes a dike to restart it. All three must finish. In a deep pool clock 1 is the slowest. In a shallow one the pool freezes quickly and clock 3 is the slowest. Under a thick rubble blanket the reef stays warm and clock 3 is again the slowest. Across the pools in step 6 it is clock 1 a little over half the time and clock 3 the rest.</p>
     <p><b>What to trust.</b> How the pool cools. That part has been checked against exact answers, and the heat adds up. With ordinary settings the top 10–20 km freezes in tens of millions of years, so clocks 2 and 3 are quick.</p>
     <p><b>The rubble on top.</b> Impacts break the surface into a layer of rubble that carries heat about ten times worse than solid rock. With a thin layer the pool's own freezing sets the date. With 2 km or more, the pool's thorium keeps the reef warm under the blanket, and clock 3 can run for hundreds of millions of years. A fresh pool starts with little rubble and gains it from later impacts; the model lets the blanket grow from about half strength to full over the first few hundred million years. Stirring in the liquid pool is scaled down for the Moon's weak gravity. It makes little difference, because the roof, not the stirring, limits how fast heat gets out.</p>
+    <p><b>The reef, worked out (steps 6 and 7).</b> Three ways to make it. <i>Crystals sink:</i> ilmenite settles with the other late minerals into a thick, lean zone, about a fifth of the pool deep (after Hurwitz and Kring 2014). <i>Grown on the floor:</i> a thin, nearly pure ilmenite layer grows straight onto the floor from the stirred melt, as argued for oxide layers in large intrusions on Earth by Latypov and co-workers. Here the melt is assumed to give up 1% of its mass to that layer. <i>Limited by reducing gas:</i> turning ilmenite to iron needs something to take up the oxygen. The pool's own carbon, at about 50 parts per million, can convert only a few percent of the ilmenite, and only shallower than about 8.5 km. The first two assume the reducing agent comes from somewhere else, and that is not explained. Iron then sets the magnetization as in step 6. The page compares magnetization only; a thin rich layer and a thick lean zone can have the same total, which is what the measurements actually fix.</p>
+    <p><b>The slice (step 7).</b> Distances run along the long axis of the basin, from the center given by Garrick-Bethell and Zuber (2009). The melt shapes of Citron et al. were read off their Figure 2 and are good to about 5 km in thickness and 50 km in position. The measured field is read off the map of Purucker et al. (2012), averaged within 300 km of the axis; trust its shape, not its values. Magma supply and field history are taken to be the same everywhere along the slice, so only melt thickness varies. Other things also differ between north and south and are not in the model: the points opposite the Imbrium and Serenitatis impacts, thorium, the lava ponds, and impactor debris all lie in the north.</p>
     <p><b>What is not pinned down.</b> How deep the pool was. A 50 km pool in the middle and a 20 km layer spread over the whole floor are both in the published work. That difference alone moves the answer from more than a hundred million years to a few tens. For a 20 km layer the answer then depends on how deep the reef is and how cool it must be.</p>
     <p><b>What to treat with care.</b> Steps 5 and 6. When magma came is worked out from a simple mantle column, the field history is a band drawn through scattered measurements, and how much iron the reef makes is not known. They show what follows from each choice.</p>
     <p><b>When magma comes (step 5).</b> A column of mantle under the basin. It is warmed by its own radioactivity (set by its thorium) and cooled through a lid of cold rock that thickens with time. Rock rises through it at a rate given by a standard rule for a stirring mantle. Where rising rock reaches the base of the lid it melts, by the rule of Katz et al. (2003), and that melt is the supply. The impact leaves the mantle below the basin warmer and the lid thinner, which gives an early burst. Then the lid thickens and melting fades. If the mantle has enough thorium it warms up again, and supply returns as a broad hump hundreds of millions of years later. With the starting values the hump peaks near 3.5 billion years ago and ends near 1.8. A 3-D mantle model with no basin in it (U et al., a preprint) gives a similar shape, peaking about 3.6 and fading by about 2. The column gives the shape of the supply through time. It does not give a trustworthy volume, and the melting rule is for Earth's mantle.</p>

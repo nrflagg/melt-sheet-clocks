@@ -205,7 +205,7 @@
     $('rTop').textContent = never(t10) ? NV : words(t10); $('rVol').textContent = through < 0.05 ? 'none' : through.toFixed(0) + ' km';
     $('status').textContent = c.censored ? '' : t10 < c.tOpen * 0.5 ? 'The top freezes long before the bottom.' : 'With these settings even the top is slow to freeze.';
     $('oTp').textContent = words(S.r.ts[sampleAt(S.tPlay)]) + ' after the impact';
-    agePdf(); drawSection(); drawProfile(); sweepDraw(); ageDraw(); torDraw(); if (EN) { if (!EW) ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); }
+    agePdf(); drawSection(); drawProfile(); sweepDraw(); ageDraw(); torDraw(); if (EN) { if (!EW) ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); spatialDraw(); }
   }
   // ---------- which settings matter ----------
   const KN = [['H', 'How deep the melt pool is', 20, 65, v => v + ' km'], ['ks', 'How well the rock carries heat', 1.6, 3.0, v => v.toFixed(1) + ' W/m/K'], ['xres', 'Where the last melt collects', 0.15, 0.9, v => v < 0.5 ? 'near top' : 'at bottom'],
@@ -298,7 +298,12 @@
   const pAbove = (age, need) => 0.5 * (1 - erf(Math.log(need / fieldMed(age)) / FSIG / Math.SQRT2));
   // Field needed to magnetize rock holding fe wt% iron metal to the strength the anomalies call for. Hemingway & Tikoo (2018): about 1.6 A/m per wt% iron in a 100 µT field.
   const FE_BASALT = 0.08, needField = fe => 100 * val('mreq') / (1.6 * fe);
-  const detect = age => pAbove(age, needField(val('feReef')));
+  // The reef, worked out: where it forms, how thick and rich it is, and how much iron metal it can make (reef.js).
+  const RMECH = ['rSet', 'rIn', 'rHy'], RNAME = { rSet: 'settling', rIn: 'insitu', rHy: 'hydromagmatic' };
+  function reefAt(H) { const mech = RNAME[RMECH.find(k => on(k)) || 'rSet'], r = REEF.run({ H, mechanism: mech, xIlmOverride: mech === 'insitu' ? null : val('ilm') / 100, fRed: val('fred'), B: 100 }), f = r.reef;
+    return f && f.feMetal_wt > 0 ? { fe: f.feMetal_wt, t: f.thickness_m, top: f.top_km, bot: f.bottom_km, ilm: f.ilm_wt, red: f.fracReduced, eff: r.differentiation.efficiency } : { fe: 0, t: 0, top: 0, bot: 0, ilm: 0, red: 0, eff: 0 }; }
+  const fmtNeed = n => !isFinite(n) ? 'no field is enough' : 'needs about ' + (n < 10 ? n.toFixed(1) : Math.round(n)) + ' µT';
+  const detect = age => pAbove(age, needField(reefAt(val('H')).fe));
   let SUPC = null, SUPK = '';
   function supplyBins(sup) { const nb = TV.length - 1, Sc = new Float64Array(nb); CURVES.sMare = mareCurve(val('shelf'));
     if (sup === 'sCol') { const Rb = val('Llid') * 1e3 / val('klid'), key = [val('qTh'), val('qTp'), val('qImp'), Rb].join(); if (key !== SUPK) { SUPC = SUPPLY.run({ ThM: val('qTh'), Tp0: val('qTp'), dTimp: val('qImp'), Rb }); SUPK = key; }
@@ -372,15 +377,16 @@
     if (!EN || !EW || !AG) { DK = null; return; } const nb = TV.length - 1, n = EN.length, h1 = new Float64Array(nb + 1), h3 = new Float64Array(nb + 1); let sw = 0;
     for (let i = 0; i < n; i++) { const w = EW[i]; sw += w; const k1 = Math.min(nb, Math.floor(EN[i][15] / (TV[1] - TV[0]))), k3 = Math.min(nb, Math.floor(EDATE[i] / (TV[1] - TV[0]))); h1[k1] += w; h3[k3] += w; }
     const S0 = AG.S, R1 = new Float64Array(nb), R3 = new Float64Array(nb), pA = new Float64Array(nb), pB = new Float64Array(nb), Sn = new Float64Array(nb), my = new Float64Array(NBY); let c1 = 0, c3 = 0, st = 0; for (let k = 0; k < nb; k++) st += S0[k];
-    const needA = needField(FE_BASALT), needB = needField(val('feReef')); let sA = 0, sB = 0, sR = 0;
+    const RF = reefAt(val('H')), needA = needField(FE_BASALT), needB = needField(RF.fe); let sA = 0, sB = 0, sR = 0;
     for (let k = 0; k < nb; k++) { R1[k] = sw > 0 ? (c1 + 0.5 * h1[k]) / sw : 0; R3[k] = sw > 0 ? (c3 + 0.5 * h3[k]) / sw : 0; c1 += h1[k]; c3 += h3[k]; const age = AGE0 - 0.5 * (TV[k] + TV[k + 1]) / 1000; Sn[k] = st > 0 ? S0[k] / st : 0;
       pA[k] = Sn[k] * R1[k] * pAbove(age, needA); pB[k] = Sn[k] * R3[k] * pAbove(age, needB); sA += pA[k]; sB += pB[k]; const w = Sn[k] * R3[k]; sR += w;
       if (w > 0) { const mu = Math.log(fieldMed(age)); let prev = 0; for (let j = 0; j < NBY; j++) { const top = BLO + (j + 1) * (BHI - BLO) / NBY, cdf = 0.5 * (1 + erf((top - mu) / FSIG / Math.SQRT2)); my[j] += w * (cdf - prev); prev = cdf; } } }
     const med = (p, s) => { if (s <= 0) return NaN; let c = 0; for (let k = 0; k < nb; k++) { c += p[k]; if (c >= 0.5 * s) return 0.5 * (TV[k] + TV[k + 1]); } return NaN; };
     DK = { Sn, pA, pB, my, needA, needB, sA, sB, sR, mA: med(pA, sA), mB: med(pB, sB), any: st > 0 };
     const pc = x => !DK.any ? '–' : x < 0.005 ? (x <= 0 ? 'none' : 'under 1%') : Math.round(100 * x) + '%', ag = t => isNaN(t) ? '' : ', mostly near ' + (AGE0 - t / 1000).toFixed(1) + ' billion years ago';
-    $('vA').textContent = pc(sA); $('vB').textContent = pc(sB); $('vAn').textContent = 'needs about ' + Math.round(needA) + ' µT' + (sA >= 0.005 ? ag(DK.mA) : ''); $('vBn').textContent = 'needs about ' + (needB < 10 ? needB.toFixed(1) : Math.round(needB)) + ' µT' + (sB >= 0.005 ? ag(DK.mB) : '');
-    $('omreq').textContent = val('mreq').toFixed(1) + ' A/m'; $('ofeReef').textContent = val('feReef').toFixed(1) + '% by weight';
+    $('vA').textContent = pc(sA); $('vB').textContent = pc(sB); $('vAn').textContent = fmtNeed(needA) + (sA >= 0.005 ? ag(DK.mA) : ''); $('vBn').textContent = fmtNeed(needB) + (sB >= 0.005 ? ag(DK.mB) : '');
+    $('omreq').textContent = val('mreq').toFixed(2) + ' A/m'; $('oilm').textContent = val('ilm').toFixed(1) + '% by weight'; $('ofred').textContent = Math.round(100 * val('fred')) + '%'; $('ilm').closest('.ctl').style.opacity = on('rIn') ? 0.4 : 1; $('fred').closest('.ctl').style.opacity = on('rHy') ? 0.4 : 1;
+    $('reefRead').textContent = RF.fe > 0 ? 'For the ' + val('H') + ' km pool of step 1 the reef is ' + (RF.t >= 1000 ? (RF.t / 1000).toFixed(1) + ' km' : Math.round(RF.t) + ' m') + ' thick, ' + (RF.top).toFixed(1) + ' to ' + RF.bot.toFixed(1) + ' km down, with ' + (RF.ilm < 10 ? RF.ilm.toFixed(1) : Math.round(RF.ilm)) + '% ilmenite. ' + (on('rHy') ? 'The pool\u2019s own carbon can turn only ' + (100 * RF.red).toFixed(0) + '% of it to iron. ' : '') + 'That makes ' + (RF.fe < 1 ? RF.fe.toFixed(2) : RF.fe.toFixed(1)) + '% iron metal.' : 'A pool this thin does not sort its minerals into layers, so there is no reef.';
   }
   function fieldDraw() {
     if (!EN || !ESTAT) return; dikeCalc(); const [g, W, Hh] = fit($('fld')), nar = W < 560, m = { l: 46, r: nar ? 44 : 104, t: 14, b: 38 }, pw = W - m.l - m.r, phAll = Hh - m.t - m.b, gap = 24;
@@ -396,7 +402,8 @@
       g.beginPath(); g.moveTo(Math.max(m.l, X(age + ea)), y); g.lineTo(Math.min(m.l + pw, X(age - ea)), y); g.stroke();
       if (q === 'ul') { const y1 = Math.min(m.t + ph, y + 16); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y1); g.stroke(); g.beginPath(); g.moveTo(x - 4, y1 - 5); g.lineTo(x, y1); g.lineTo(x + 4, y1 - 5); g.stroke(); g.beginPath(); g.arc(x, y, 4, 0, 6.3); g.fillStyle = paper; g.fill(); g.stroke(); }
       else { g.beginPath(); g.moveTo(x, Y(hi)); g.lineTo(x, Y(lo)); g.stroke(); g.beginPath(); g.arc(x, y, q === 'ce' ? 6 : 4.5, 0, 6.3); g.fill(); g.strokeStyle = paper; g.lineWidth = 1.5; g.stroke(); } }
-    if (DK) { g.font = '700 12px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; for (const [need, col, lab] of [[DK.needA, melt, nar ? 'needed: basalt' : 'needed if the dike’s own basalt is the magnet'], [DK.needB, reef, nar ? 'needed: reef iron' : 'needed if the reef’s new iron is the magnet']]) { const y = Y(need); g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(m.l, y); g.lineTo(m.l + pw + (nar ? 0 : m.r - 22), y); g.stroke(); g.fillStyle = col; g.textBaseline = 'bottom'; halo(lab + ': ' + (need < 10 ? need.toFixed(1) : Math.round(need)) + ' µT', m.l + pw - 6, y - 3); }
+    if (DK && Math.abs(Math.log(DK.needA / (100 * 0.22 / (1.6 * FE_BASALT)))) > 0.2) { const nP = 100 * 0.22 / (1.6 * FE_BASALT), yP = Y(nP); g.strokeStyle = melt; g.lineWidth = 1.5; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(m.l, yP); g.lineTo(m.l + pw, yP); g.stroke(); g.setLineDash([]); g.font = '12px Archivo, system-ui, sans-serif'; g.fillStyle = melt; g.textAlign = 'left'; g.textBaseline = 'bottom'; halo(nar ? 'Purucker et al. swarm' : 'ordinary basalt in the wide, crust-deep swarm of Purucker et al. (2012): ' + Math.round(nP) + ' µT', X(3.0), yP - 3); }
+    if (DK) { g.font = '700 12px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; for (const [need, col, lab] of [[DK.needA, melt, nar ? 'needed: basalt' : 'needed if the dike’s own basalt is the magnet'], [DK.needB, reef, nar ? 'needed: reef iron' : 'needed if the reef’s new iron is the magnet']]) { const y = Y(need); g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(m.l, y); g.lineTo(m.l + pw + (nar ? 0 : m.r - 22), y); g.stroke(); g.fillStyle = col; g.textBaseline = need > 2500 ? 'top' : 'bottom'; halo(lab + ': ' + (!isFinite(need) ? 'no field is enough' : need > 3000 ? 'over 3,000 µT' : (need < 10 ? need.toFixed(1) : Math.round(need)) + ' µT'), m.l + pw - 6, need > 2500 ? y + 3 : y - 3); }
       g.font = '12px Archivo, system-ui, sans-serif';
       if (!nar && DK.sR > 0) { let mx = 1e-12; for (let j = 0; j < NBY; j++) mx = Math.max(mx, DK.my[j]); const x0 = m.l + pw + 8, wM = m.r - 32; g.fillStyle = ink; g.globalAlpha = 0.45; for (let j = 0; j < NBY; j++) { const b0 = Math.exp(BLO + j * (BHI - BLO) / NBY), b1 = Math.exp(BLO + (j + 1) * (BHI - BLO) / NBY), ya = Y(b1), yb = Y(b0); g.fillRect(x0, ya + 0.5, DK.my[j] / mx * wM, Math.max(1, yb - ya - 1)); } g.globalAlpha = 1;
         g.save(); g.translate(W - 4, m.t + ph / 2); g.rotate(-Math.PI / 2); g.fillStyle = mute; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('field when dikes reach a ready reef', 0, 0); g.restore(); } }
@@ -434,6 +441,7 @@
     const ink = css('--ink'), mute = css('--mute'), rule = css('--rule'), n = EN.length, yc = CV[NS]; let wmax = 1e-12; for (let i = 0; i < n; i++) wmax = Math.max(wmax, EW[i]);
     for (let c = 0; c < NS; c++) { const cc = CV[c], lg = cc[6], x0 = ml + (c % per) * cw + 4, y0 = 8 + Math.floor(c / per) * (chh + mb), w = cw - 12, hh = chh; g.strokeStyle = rule; g.lineWidth = 1; g.strokeRect(x0, y0, w, hh); g.fillStyle = ink;
       for (let i = 0; i < n; i++) { const a = EW[i] / wmax; if (a < 0.03) continue; const fx = (cc[1](EN[i], i) - cc[2]) / (cc[3] - cc[2]), fy = (yc[1](EN[i], i) - yc[2]) / (yc[3] - yc[2]); g.globalAlpha = Math.min(0.8, 0.1 + 0.6 * a); g.fillRect(x0 + fx * (w - 2), y0 + (1 - fy) * (hh - 2), 2, 2); } g.globalAlpha = 1;
+      if (c === 0) { g.font = '11px Archivo, system-ui, sans-serif'; for (const [v, lab] of [[20, 'Citron'], [50, 'Potter; Hurwitz & Kring']]) { const xm = x0 + (v - cc[2]) / (cc[3] - cc[2]) * w; g.strokeStyle = css('--melt'); g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(xm, y0); g.lineTo(xm, y0 + hh); g.stroke(); g.setLineDash([]); g.fillStyle = css('--melt'); g.textAlign = 'left'; g.textBaseline = 'top'; g.lineWidth = 3; g.strokeStyle = css('--paper'); g.strokeText(lab, xm + 3, y0 + 3); g.fillText(lab, xm + 3, y0 + 3); } }
       g.fillStyle = mute; g.font = '11px Archivo, system-ui, sans-serif'; g.textBaseline = 'top'; for (const t of cc[4]) { const f = ((lg ? Math.log10(t) : t) - cc[2]) / (cc[3] - cc[2]); g.textAlign = f < 0.08 ? 'left' : f > 0.92 ? 'right' : 'center'; g.fillText(cc[7] ? (t < 0.5 ? 'top' : 'bottom') : t, x0 + f * w, y0 + hh + 3); }
       g.fillStyle = ink; g.font = '600 12px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(cc[0], x0 + w / 2, y0 + hh + 18, w);
       if (c % per === 0) { g.fillStyle = mute; g.font = '11px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; for (const [t, lab] of [[10, '10'], [100, '100'], [1000, '1,000'], [TEND, 'never']]) { const f = (Math.log10(t) - yc[2]) / (yc[3] - yc[2]); g.textBaseline = f > 0.92 ? 'top' : f < 0.08 ? 'bottom' : 'middle'; g.fillText(lab, x0 - 4, y0 + (1 - f) * hh); }
@@ -456,14 +464,78 @@
       if (col === 0 && row > 0) { const c = CV[row], lg = c[6]; g.fillStyle = mute; g.textAlign = 'right'; const tk = small ? [c[4][0], c[4][c[4].length - 1]] : c[4]; for (const t of tk) { const f = ((lg ? Math.log10(t) : t) - c[2]) / (c[3] - c[2]); g.textBaseline = f < 0.08 ? 'bottom' : f > 0.92 ? 'top' : 'middle'; g.fillText(c[7] ? (t < 0.5 ? 'top' : 'btm') : t, x0 - 4, y0 + (1 - f) * in_); } } }
     g.save(); g.fillStyle = ink; g.font = '11px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; for (let row = 1; row < nv; row++) { g.save(); g.translate(2, 4 + row * cell + cell / 2); g.rotate(-Math.PI / 2); g.fillText(small ? CV[row][5] : CV[row][0], 0, 0, cell - 2); g.restore(); } g.restore();
   }
-  function ensRefresh() { ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); }
+  // ---------- across the basin ----------
+  // A south-to-north slice. Each point has a melt thickness; its clocks come from the step 6 pools of that thickness.
+  const SPX = [], SPR = 1250; for (let x = -SPR; x <= SPR; x += 25) SPX.push(x);          // km from the basin center along its long axis, north positive
+  // Published melt shapes, as [distance, thickness] in km. Citron's are read off their Figure 2 (good to about 5 km and 50 km) and are
+  // listed with the impact travelling toward positive distance; they are flipped if the impact travelled south.
+  const SHAPES = {
+    spPot: { dir: 0, t: [[-1250, 0], [-230, 0], [-200, 50], [200, 50], [230, 0], [1250, 0]], note: 'Potter et al. (2012), as used by Hurwitz and Kring (2014): a pool 50 km deep and 200 km in radius. Its edge is drawn sharp because the papers do not give its shape.' },
+    spVau: { dir: 0, t: [[-1250, 0], [-1000, 0], [-970, 25], [970, 25], [1000, 0], [1250, 0]], note: 'Vaughan et al. (2013): the same melt spread 25 km thick over the whole inner basin.' },
+    spGen: { dir: 1, t: [[-1250, 0], [-637, 0], [-546, 2], [-455, 10.1], [-364, 32.9], [-273, 56.9], [-182, 66.4], [-91, 72.4], [0, 69.6], [91, 60.9], [182, 48.8], [273, 40.1], [364, 40.1], [455, 39.3], [546, 46.5], [637, 51.4], [728, 22.5], [819, 3.5], [910, 3.8], [1000, 0], [1250, 0]], note: 'Citron et al. (2024), melt where their simulation leaves it, read off their Figure 2. It is deepest just behind the center and a thick lobe runs on in the direction the impact was travelling.' },
+    spCit: { dir: 1, t: [[-1250, 0], [-700, 0], [-690, 11], [-650, 17.5], [800, 17.5], [850, 17], [870, 10], [900, 0], [1250, 0]], note: 'Citron et al. (2024), after they spread the melt evenly over the basin floor. The text says about 20 km; their figure shows about 17.5.' } };
+  const DEBRIS = [[-1250, 0], [-1000, 0], [-950, 0.9], [-900, 2.7], [-850, 9.2], [-800, 9.4], [-750, 9.5], [-700, 4.8], [-650, 0], [850, 0], [900, 20.4], [950, 21.6], [1000, 20.7], [1100, 21.3], [1250, 21]];   // mantle and impactor material on the rim, Citron Fig. 2e
+  // What is where on the Moon, along the same line (distances from Garrick-Bethell & Zuber's basin center; field read off Purucker et al. 2012, Fig. 2).
+  const OBS_FIELD = [[-1125, 0.67], [-975, 1.04], [-825, 0.8], [-675, 0.85], [-525, 0.92], [-375, 0.74], [-225, 1.14], [-75, 1.15], [75, 1.68], [225, 0.91], [375, 0.76], [525, 1.21], [675, 2.19], [825, 2.96], [975, 2.42], [1125, 1.7], [1250, 1.65]];
+  const OBS_MARKS = [{ x0: 675, x1: 1125, label: 'strongest magnetic signals', row: 0, c: 'cold' }, { x0: 860, x1: 890, label: 'the one dike swarm fitted by Purucker et al.', row: 1, c: 'cold' },
+    { x0: 655, x1: 700, label: 'points opposite the Imbrium and Serenitatis impacts', row: 2, c: 'mute' }, { x0: 745, x1: 775, label: 'thorium hot spot', row: 4, c: 'mute' },
+    { x0: 300, x1: 670, label: 'largest lava ponds', row: 3, c: 'mute', right: 0 }, { x0: -720, x1: -650, label: 'Schrödinger, a large later crater', row: 1, c: 'mute' }];
+  const interp = (t, x) => { if (x <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (x <= t[i][0]) return t[i - 1][1] + (t[i][1] - t[i - 1][1]) * (x - t[i - 1][0]) / (t[i][0] - t[i - 1][0]); return t[t.length - 1][1]; };
+  const spShape = () => Object.keys(SHAPES).find(k => on(k)), spSign = () => on('spDirS') ? -1 : 1;
+  const spH = x => { const k = spShape(); if (k) return interp(SHAPES[k].t, SHAPES[k].dir ? spSign() * x : x); const a = val('spA'), base = val('spHm') + (val('spHc') - val('spHm')) * Math.exp(-Math.pow(x / val('spW'), 2)); return Math.max(0, base * (1 - a * x / SPR)); };
+  let SP = null; const NLB = 70, LB0 = Math.log(3), LB1 = Math.log(3000);
+  function spatialCalc() {
+    if (!EN || !EW || !AG || !DK) { SP = null; return; } const n = EN.length, nk = TV.length - 1, dtv = TV[1] - TV[0], out = [];
+    for (const x of SPX) { const H = spH(x); if (H < 0.5) { out.push({ x, H: 0, q16: NaN, q50: NaN, q84: NaN, mark: 0, reef: false, rf: { fe: 0, t: 0, top: 0, bot: 0 }, sig: 0 }); continue; } const Hq = Math.min(80, Math.max(10, H)), hb = new Float64Array(nk + 1), lb = new Float64Array(NLB + 1); let sw = 0;
+      for (let i = 0; i < n; i++) { const z = (EN[i][0] - Hq) / 4; if (z > 3 || z < -3) continue; const w = EW[i] * Math.exp(-0.5 * z * z); if (w <= 0) continue; sw += w; const d = EDATE[i]; hb[Math.min(nk, Math.floor(d / dtv))] += w; lb[d >= TEND * 0.999 ? NLB : Math.min(NLB - 1, Math.max(0, Math.floor((Math.log(Math.max(d, 3)) - LB0) / (LB1 - LB0) * NLB)))] += w; }
+      const q = p => { if (sw <= 0) return NaN; let c = 0; for (let j = 0; j < NLB; j++) { c += lb[j]; if (c >= p * sw) return Math.exp(LB0 + (j + 0.5) * (LB1 - LB0) / NLB); } return TEND; };
+      const rf = reefAt(H), need = needField(rf.fe), reef = rf.fe > 0; let c = 0, mark = 0; for (let k = 0; k < nk; k++) { const R = sw > 0 ? (c + 0.5 * hb[k]) / sw : 0; c += hb[k]; if (reef) mark += DK.Sn[k] * pAbove(AGE0 - 0.5 * (TV[k] + TV[k + 1]) / 1000, need) * R; }
+      out.push({ x, H, q16: q(0.16), q50: q(0.5), q84: q(0.84), mark, reef, rf, sig: mark * rf.t }); }
+    SP = out; const at = x0 => out.reduce((a, b) => Math.abs(b.x - x0) < Math.abs(a.x - x0) ? b : a), pc = v => v < 0.005 ? (v <= 0 ? 'none' : 'under 1%') : Math.round(100 * v) + '%', N = at(850), C = at(0), So = at(-850);
+    $('spN').textContent = pc(N.mark); $('spC').textContent = pc(C.mark); $('spS').textContent = pc(So.mark);
+    const wd = o => o.H <= 0 ? 'there is no melt' : (isNaN(o.q50) ? '' : (o.q50 >= TEND * 0.999 ? 'a dike can never leave a mark' : 'a dike could first leave a mark after ' + words(o.q50)) + ' (' + Math.round(o.H) + ' km of melt, reef ' + (o.rf.t >= 1000 ? (o.rf.t / 1000).toFixed(1) + ' km' : Math.round(o.rf.t) + ' m') + ' thick)');
+    const k = spShape(); $('spStatus').textContent = (k ? SHAPES[k].note + ' ' : '') + 'Near the northern rim ' + wd(N) + '. At the center ' + wd(C) + '. Near the southern rim ' + wd(So) + '.';
+    $('spDirRow').style.opacity = k && SHAPES[k].dir ? 1 : 0.4;
+    for (const [id, f] of [['spHc', v => v + ' km'], ['spHm', v => v + ' km'], ['spW', v => v + ' km'], ['spA', v => v === 0 ? 'even' : v > 0 ? 'thicker in the south' : 'thicker in the north']]) $('o' + id).textContent = f(val(id));
+  }
+  function spatialDraw() {
+    spatialCalc(); if (!SP) return; const [g, W, Hh] = fit($('sp')), nar = W < 560, m = { l: 50, r: 16, t: 74, b: 36 }, pw = W - m.l - m.r, phAll = Hh - m.t - m.b, gap = 22, p1 = Math.round((phAll - 2 * gap) * 0.3), p2 = Math.round((phAll - 2 * gap) * 0.38), p3 = phAll - 2 * gap - p1 - p2, y1 = m.t, y2 = y1 + p1 + gap, y3 = y2 + p2 + gap;
+    const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), cold = css('--cold'), reef = css('--reef'), rule = css('--rule'), paper = css('--paper'); const X = x => m.l + (x + SPR) / (2 * SPR) * pw; g.clearRect(0, 0, W, Hh); g.font = '12px Archivo, system-ui, sans-serif';
+    const halo = (txt, x, y) => { g.lineWidth = 4; g.strokeStyle = paper; g.strokeText(txt, x, y); g.fillText(txt, x, y); };
+    // observations, if the data file is present
+    g.font = '11px Archivo, system-ui, sans-serif'; for (const o of OBS_MARKS) { const xa = X(o.x0), xb = X(o.x1), y = 4 + o.row * 13, col = o.c === 'cold' ? cold : mute; g.fillStyle = col; g.fillRect(xa, y + 2, Math.max(4, xb - xa), 6); g.textBaseline = 'middle'; const left = o.right === 0 || xb > m.l + pw - (nar ? 60 : 250); g.textAlign = left ? 'right' : 'left'; if (!nar || o.row === 0) halo(o.label, left ? xa - 5 : xb + 5, y + 5); } g.font = '12px Archivo, system-ui, sans-serif';
+    // top: the slice
+    const Zm = Math.max(30, ...SP.map(o => o.H)) * 1.08, YZ = z => y1 + z / Zm * p1; if (on('spDeb')) { g.fillStyle = mute; g.globalAlpha = 0.5; g.beginPath(); g.moveTo(X(-SPR), y1); for (const x of SPX) g.lineTo(X(x), YZ(Math.min(Zm, interp(DEBRIS, spSign() * x)))); g.lineTo(X(SPR), y1); g.closePath(); g.fill(); g.globalAlpha = 1; } g.fillStyle = melt; g.globalAlpha = 0.55; g.beginPath(); g.moveTo(X(-SPR), y1); for (const o of SP) g.lineTo(X(o.x), YZ(o.H)); g.lineTo(X(SPR), y1); g.closePath(); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = reef; g.beginPath(); g.moveTo(X(SP[0].x), YZ(SP[0].rf.top)); for (const o of SP) g.lineTo(X(o.x), YZ(o.rf.top)); for (let i = SP.length - 1; i >= 0; i--) g.lineTo(X(SP[i].x), Math.max(YZ(SP[i].rf.bot), YZ(SP[i].rf.top) + (SP[i].reef ? 2.5 : 0))); g.closePath(); g.fill();
+    g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, y1, pw, p1); g.fillStyle = mute; g.textAlign = 'right'; g.textBaseline = 'middle'; for (let z = 0; z <= Zm; z += Zm > 60 ? 20 : 10) g.fillText(z + ' km', m.l - 5, YZ(z)); g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillStyle = ink; halo('melt', m.l + 6, y1 + p1 - 4); for (const xr of [-970, 970]) { g.strokeStyle = mute; g.lineWidth = 1; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(X(xr), y1); g.lineTo(X(xr), y3 + p3); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = xr < 0 ? 'left' : 'right'; g.textBaseline = 'bottom'; g.fillText('rim', X(xr) + (xr < 0 ? 4 : -4), y1 + p1 - 4); }
+    // middle: date of the first possible mark
+    const LY0 = Math.log10(5), LY1 = Math.log10(TEND), YT = t => y2 + (1 - (Math.log10(Math.min(TEND, Math.max(5, t))) - LY0) / (LY1 - LY0)) * p2;
+    for (const [t, lab] of [[(AGE0 - 3.56) * 1000, 'field strong until here'], [(AGE0 - 3.19) * 1000, 'field weak from here']]) { g.strokeStyle = mute; g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(m.l, YT(t)); g.lineTo(m.l + pw, YT(t)); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = 'right'; g.textBaseline = 'bottom'; if (!nar || t < 800) g.fillText(lab, m.l + pw - 5, YT(t) - 2); }
+    const hw = 12.5 / (2 * SPR) * pw; g.fillStyle = ink; g.globalAlpha = 0.18; for (const o of SP) if (o.H > 0) g.fillRect(X(o.x) - hw, YT(o.q84), 2 * hw + 0.5, YT(o.q16) - YT(o.q84)); g.globalAlpha = 1;
+    g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); let pen2 = false; for (const o of SP) { if (o.H > 0) { pen2 ? g.lineTo(X(o.x), YT(o.q50)) : g.moveTo(X(o.x), YT(o.q50)); pen2 = true; } else pen2 = false; } g.stroke();
+    g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, y2, pw, p2); g.fillStyle = mute; g.textAlign = 'right'; g.textBaseline = 'middle'; for (const t of [10, 100, 1000]) g.fillText(t.toLocaleString('en-US'), m.l - 5, YT(t)); g.fillText('never', m.l - 5, YT(TEND) + 5);
+    g.save(); g.translate(3, y2 + p2 / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(nar ? 'million years' : 'million years after the impact', 0, 0); g.restore();
+    // bottom: share of magma that can leave a mark
+    const mx = Math.max(0.05, ...SP.map(o => o.mark)) * 1.1, YM = v => y3 + p3 - v / mx * p3; g.fillStyle = reef; g.globalAlpha = 0.75; g.beginPath(); g.moveTo(X(-SPR), y3 + p3); for (const o of SP) g.lineTo(X(o.x), YM(o.mark)); g.lineTo(X(SPR), y3 + p3); g.closePath(); g.fill(); g.globalAlpha = 1;
+    const sx = Math.max(1e-12, ...SP.map(o => o.sig)); g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); SP.forEach((o, i) => { const y = y3 + p3 - o.sig / sx * p3 * 0.92; i ? g.lineTo(X(o.x), y) : g.moveTo(X(o.x), y); }); g.stroke();
+    { const pm = Math.max(...OBS_FIELD.map(q => q[1])); g.strokeStyle = cold; g.lineWidth = 2.5; g.beginPath(); OBS_FIELD.forEach((q, i) => { const y = y3 + p3 - q[1] / pm * p3 * 0.92; i ? g.lineTo(X(q[0]), y) : g.moveTo(X(q[0]), y); }); g.stroke(); }
+    g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, y3, pw, p3); g.fillStyle = mute; g.textAlign = 'right'; g.textBaseline = 'middle'; for (const v of [0, mx / 1.1]) g.fillText(Math.round(100 * v) + '%', m.l - 5, YM(v));
+    g.textAlign = 'center'; g.textBaseline = 'top'; for (let x = -1000; x <= 1000; x += nar ? 1000 : 500) g.fillText(x === 0 ? 'center' : Math.abs(x) + ' km', X(x), y3 + p3 + 5); g.fillStyle = ink; g.font = '700 12px Archivo, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('south', m.l, y3 + p3 + 20); g.textAlign = 'right'; g.fillText('north', m.l + pw, y3 + p3 + 20);
+  }
+  function ensRefresh() { ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); spatialDraw(); }
   if (EN) { for (const [id] of BEL) { $(id).addEventListener('input', () => { if ($(id + 's').value === '0') $(id + 's').value = '1'; ensRefresh(); }); $(id + 's').addEventListener('change', ensRefresh); }
     $('bUse').addEventListener('click', () => { $('bH').value = Math.min(80, Math.max(10, val('H'))); $('bks').value = Math.min(3, Math.max(1.6, val('ks'))); $('bL').value = Math.min(3.5, Math.max(0.05, 0.2 * val('Llid') / val('klid'))); $('bx').value = Math.max(0.1, val('xres')); $('bTh').value = Math.min(2.5, Math.max(0.3, val('Th'))); for (const [id] of BEL) $(id + 's').value = '1'; ensRefresh(); });
     $('bClear').addEventListener('click', () => { for (const [id] of BEL) $(id + 's').value = '0'; ensRefresh(); }); }
-  else $('ensBox').hidden = true;
+  else { $('ensBox').hidden = true; $('spBox').hidden = true; }
+  if (EN) { for (const id of Object.keys(SHAPES)) $(id).addEventListener('click', () => { for (const k of Object.keys(SHAPES)) $(k).setAttribute('aria-pressed', k === id ? 'true' : 'false'); spatialDraw(); });
+    for (const id of ['spHc', 'spHm', 'spW', 'spA']) $(id).addEventListener('input', () => { for (const k of Object.keys(SHAPES)) $(k).setAttribute('aria-pressed', 'false'); });
+    for (const id of ['spDirN', 'spDirS']) $(id).addEventListener('click', () => { $('spDirN').setAttribute('aria-pressed', id === 'spDirN' ? 'true' : 'false'); $('spDirS').setAttribute('aria-pressed', id === 'spDirS' ? 'true' : 'false'); spatialDraw(); });
+    $('spDeb').addEventListener('click', () => { $('spDeb').setAttribute('aria-pressed', on('spDeb') ? 'false' : 'true'); spatialDraw(); });
+    for (const id of RMECH) $(id).addEventListener('click', () => { for (const k of RMECH) $(k).setAttribute('aria-pressed', k === id ? 'true' : 'false'); update(); });
+    $('mPur').addEventListener('click', () => { $('mreq').value = 0.22; update(); }); $('mHT').addEventListener('click', () => { $('mreq').value = 1; update(); }); }
   if (EN) { $('pairs').open = window.innerWidth >= 900; $('pairs').addEventListener('toggle', cornerDraw); }
   // ---------- wiring ----------
-  const MODEL = ['H', 'ks', 'Llid', 'klid', 'Th', 'fres', 'xres', 'Tp', 'dT160', 'lam', 'eta', 'dg', 'ThM', 'zExt', 'phid', 'sweep'], INSTANT = ['Trec', 'zreef', 'shelf', 'rhoM', 'rhoS', 'head', 'qTh', 'qTp', 'qImp', 'mreq', 'feReef'];
+  const MODEL = ['H', 'ks', 'Llid', 'klid', 'Th', 'fres', 'xres', 'Tp', 'dT160', 'lam', 'eta', 'dg', 'ThM', 'zExt', 'phid', 'sweep'], INSTANT = ['Trec', 'zreef', 'shelf', 'rhoM', 'rhoS', 'head', 'qTh', 'qTp', 'qImp', 'mreq', 'spHc', 'spHm', 'spW', 'spA', 'ilm', 'fred'];
   for (const id of MODEL) { $(id).addEventListener('input', () => { if (['Tp', 'Th', 'ks'].includes(id)) S.force = {}; if (id === 'ThM' || id === 'sweep') syncStory(); $('pNote').textContent = ''; showOutputs(); schedule(true); }); $(id).addEventListener('change', () => schedule(false)); }
   for (const id of INSTANT) $(id).addEventListener('input', () => { if (id === 'shelf' && which(SUP) !== 'sMare') for (const o of SUP) $(o).setAttribute('aria-pressed', o === 'sMare' ? 'true' : 'false');
     showOutputs(); update(); });

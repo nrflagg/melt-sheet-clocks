@@ -13,6 +13,7 @@ Or download `index.html` and open it in a browser. It is one self-contained file
 | `index.html` | The page, assembled. |
 | `src/model.js` | The model: a 1-D column that conserves heat. Runs in a browser and in Node. |
 | `src/supply.js` | A second 1-D column, for the mantle below: when melt is made and supplied. Runs in a browser and in Node. |
+| `src/reef.js` | How an ilmenite-rich layer forms in the pool, and how much iron it can make. Runs in a browser and in Node. |
 | `src/ui.js`, `src/page_top.html` | Page logic, markup and styles. |
 | `ensemble/run.js` | Runs many cases with settings drawn from wide ranges (listed at the top of the file). |
 | `ensemble/pools.json` | The 9,000 cases used in step 6 of the page. Column order is in `run.js`. |

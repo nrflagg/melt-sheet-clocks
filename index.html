@@ -86,6 +86,7 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
 #belCtl select{width:100%;min-height:36px;margin-top:4px;font:inherit;background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:0 8px}
 #figFld{height:clamp(560px,70vw,760px)}
 #supCtl[hidden]{display:none!important}
+#figSp{height:clamp(560px,66vw,740px)}
 #figTor canvas{position:static;display:block;width:100%}
 .flash{animation:fl 1.6s ease-out}
 @keyframes fl{0%{background:color-mix(in srgb,var(--cold) 30%,transparent)}100%{background:transparent}}
@@ -259,6 +260,7 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
         <span><i class="sw" style="background:var(--cold);opacity:.3"></i>pale band: the field history used here</span>
         <span>each line up the side is ten times the one below</span>
         <span><i style="border-color:var(--melt);border-top-width:3px"></i>red line: field needed if the dike's own basalt is the magnet</span>
+        <span><i style="border-color:var(--melt);border-top-style:dotted"></i>dotted red: the same for a published model that needs weaker magnetization</span>
         <span><i style="border-color:var(--reef);border-top-width:3px"></i>green line: field needed if the reef's new iron is the magnet</span>
         <span><i class="sw" style="background:var(--ink);opacity:.45"></i>bars at right: the field at the times dikes reach a ready reef</span>
         <span><b>Middle.</b></span>
@@ -275,9 +277,15 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
         <div class="first"><b id="vB">–</b><span>of the magma leaves a mark <b>through the reef</b>: <span id="vBn"></span></span></div>
         <div><b id="vA">–</b><span>of the magma leaves a mark <b>on its own</b>, as ordinary basalt: <span id="vAn"></span></span></div>
       </div>
+      <div class="playrow" style="flex-wrap:wrap"><span>How the reef forms</span><div class="presets" style="margin:0" role="group" aria-label="How the reef forms">
+        <button id="rSet" aria-pressed="true">Crystals sink into a thick, lean zone (Hurwitz &amp; Kring)</button><button id="rIn" aria-pressed="false">A thin, rich layer grows on the floor (Latypov)</button><button id="rHy" aria-pressed="false">Thick zone, but iron limited by the pool's own reducing gas</button>
+      </div></div>
+      <div class="status" id="reefRead" aria-live="polite"></div>
       <div id="magCtl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 24px;padding:0 14px">
-        <div class="ctl"><label for="mreq">How strongly magnetized the source must be <output id="omreq"></output></label><input id="mreq" type="range" min="0.5" max="2" step="0.1" value="1"><small>Set by the size of the measured signals. Published estimates for narrow buried sources run from 0.5 to 2 A/m.</small></div>
-        <div class="ctl"><label for="feReef">Iron metal made in the reef <output id="ofeReef"></output></label><input id="feReef" type="range" min="0.3" max="11" step="0.1" value="3"><small>Ordinary lava-plain basalt has about 0.08%. Turning all the ilmenite in a titanium-rich rock to iron gives about 11%.</small></div>
+        <div class="ctl"><label for="mreq">How strongly magnetized the source must be <output id="omreq"></output></label><input id="mreq" type="range" min="0.1" max="2" step="0.02" value="1"><small>What the measured signals fix is this strength times the size of the source. Purucker et al. (2012) fit a wide, crust-deep swarm at 0.22 A/m. Hemingway and Tikoo (2018) find 0.5 to 2 A/m for narrow, shallow sources.</small>
+          <div class="presets" style="margin:6px 0 0"><button id="mPur">Purucker et al.: 0.22</button><button id="mHT">Hemingway &amp; Tikoo: 1</button></div></div>
+<div class="ctl"><label for="ilm">Ilmenite in the reef <output id="oilm"></output></label><input id="ilm" type="range" min="1" max="10" step="0.25" value="4"><small>Hurwitz and Kring (2014) give under 1% to about 4%. A titanium budget for the same melt allows up to about 9%.</small></div>
+        <div class="ctl"><label for="fred">Share of that ilmenite turned to iron <output id="ofred"></output></label><input id="fred" type="range" min="0.05" max="0.6" step="0.05" value="0.3"><small>Liang et al. (2024) reach up to 60% in the laboratory.</small></div>
       </div>
       <div class="read" aria-live="polite">
         <div class="first"><b id="eMed">–</b><span>after the impact: half of the pools are ready for a dike by then, and half are later</span></div>
@@ -304,12 +312,53 @@ details.fine>summary{cursor:pointer;padding:10px 14px;font-size:14px;min-height:
     </div>
   </section>
 
+  <section class="step" id="spBox">
+    <h2>7. Across the basin, south to north</h2>
+    <p class="lede">The melt was not the same thickness everywhere. Thin melt freezes fast, so it is ready for dikes early, but it grows only a thin reef. Thick melt grows a thick reef but is ready late or never. This slice runs along the long axis of the basin, from its southern rim to its northern rim. It sets what the model predicts against where the magnetic signals are.</p>
+    <div class="rec">
+      <div class="playrow" style="flex-wrap:wrap"><span>Shape of the melt</span><div class="presets" style="margin:0" role="group" aria-label="Shape of the melt">
+        <button id="spPot" aria-pressed="true">Deep central pool (Potter; Hurwitz &amp; Kring)</button><button id="spGen" aria-pressed="false">Where the simulation leaves it (Citron)</button><button id="spCit" aria-pressed="false">Spread evenly, about 18 km (Citron)</button><button id="spVau" aria-pressed="false">Spread evenly, 25 km (Vaughan)</button>
+      </div></div>
+      <div class="playrow" id="spDirRow" style="flex-wrap:wrap"><span>The impact was travelling</span><div class="presets" style="margin:0" role="group" aria-label="Direction of the impact">
+        <button id="spDirN" aria-pressed="true">north (Wieczorek; Citron's preferred)</button><button id="spDirS" aria-pressed="false">south (Andrews-Hanna)</button><button id="spDeb" aria-pressed="false">show impactor and mantle debris on the rim</button>
+      </div></div>
+      <div class="fig" id="figSp"><canvas id="sp" aria-label="A south to north slice across the basin: melt thickness, the date a dike could first leave a mark, and the share of magma that can leave a mark, against distance"></canvas></div>
+      <div class="key">
+        <span><b>Top.</b> <i class="sw" style="background:var(--melt)"></i>melt, drawn to depth</span>
+        <span><i class="sw" style="background:var(--reef)"></i>reef, worked out from the melt thickness</span>
+        <span><i class="sw" style="background:var(--cold)"></i>bars above the slice: where things are on the Moon</span>
+        <span><b>Middle.</b> <i style="border-color:var(--ink);border-top-width:3px"></i>date a dike could first leave a mark: half the pools of that thickness; band: middle two-thirds</span>
+        <span><b>Bottom.</b> <i class="sw" style="background:var(--reef)"></i>share of the magma that can leave a mark there</span>
+        <span><i style="border-color:var(--cold);border-top-width:3px"></i>blue line: measured field strength along the same line (Purucker et al. 2012), scaled to its highest point</span>
+        <span><i style="border-color:var(--ink);border-top-width:3px"></i>line: that share times the thickness of the reef, a guide to how strong the signal would be (scaled to its highest point)</span>
+      </div>
+      <div class="read" aria-live="polite">
+        <div class="first"><b id="spN">–</b><span>of the magma can leave a mark near the <b>northern rim</b></span></div>
+        <div><b id="spC">–</b><span>at the <b>center</b></span></div>
+        <div><b id="spS">–</b><span>near the <b>southern rim</b></span></div>
+      </div>
+      <div class="status" id="spStatus" aria-live="polite"></div>
+      <details class="pairs"><summary>Draw my own melt shape</summary>
+      <div id="spCtl" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 22px;padding:0 14px">
+        <div class="ctl"><label for="spHc">Melt thickness in the middle <output id="ospHc"></output></label><input id="spHc" type="range" min="10" max="80" step="1" value="50"></div>
+        <div class="ctl"><label for="spHm">Melt thickness at the edges <output id="ospHm"></output></label><input id="spHm" type="range" min="2" max="40" step="1" value="8"></div>
+        <div class="ctl"><label for="spW">How wide the deep part is <output id="ospW"></output></label><input id="spW" type="range" min="100" max="900" step="25" value="300"></div>
+        <div class="ctl"><label for="spA">Melt pushed toward the south <output id="ospA"></output></label><input id="spA" type="range" min="-0.8" max="0.8" step="0.05" value="0"><small>An impact arriving at an angle pushes melt the way it was travelling.</small></div>
+
+      </div>
+      </details>
+      <div class="status">Each point along the slice uses the pools from step 6 that have that melt thickness, with the beliefs set there. The supply of magma and the field history are the same everywhere along the slice, from steps 5 and 6. So any difference from south to north comes from the melt thickness alone.</div>
+    </div>
+  </section>
+
   <div class="how">
     <p><b>The idea.</b> The reef is a layer near the top of the frozen pool, rich in ilmenite. Heat turns ilmenite into iron, and iron records the Moon's magnetic field as it cools. A dike that cuts up through the pool heats a strip of the reef. That strip then records the field of the day. So a magnetic stripe is as old as its dike.</p>
     <p><b>Two questions, kept apart.</b> When is the pool ready for a dike? That is steps 1 to 4, and it is a cooling question. When did magma come, and was the field strong enough? That is steps 5 and 6. By default the pool cools on its own. Melt rising into the pool from below can be switched on in step 1; it delays clock 1, but the model handles it crudely, so read that as an upper limit.</p>
     <p><b>The three clocks.</b> One: the pool must freeze all the way down, or the dike cannot get through. Two: the reef must be below 770 °C, or iron in it cannot hold a field. Three: the reef must be below about 500 °C, so its ilmenite has stopped changing on its own and it takes a dike to restart it. All three must finish. In a deep pool clock 1 is the slowest. In a shallow one the pool freezes quickly and clock 3 is the slowest. Under a thick rubble blanket the reef stays warm and clock 3 is again the slowest. Across the pools in step 6 it is clock 1 a little over half the time and clock 3 the rest.</p>
     <p><b>What to trust.</b> How the pool cools. That part has been checked against exact answers, and the heat adds up. With ordinary settings the top 10–20 km freezes in tens of millions of years, so clocks 2 and 3 are quick.</p>
     <p><b>The rubble on top.</b> Impacts break the surface into a layer of rubble that carries heat about ten times worse than solid rock. With a thin layer the pool's own freezing sets the date. With 2 km or more, the pool's thorium keeps the reef warm under the blanket, and clock 3 can run for hundreds of millions of years. A fresh pool starts with little rubble and gains it from later impacts; the model lets the blanket grow from about half strength to full over the first few hundred million years. Stirring in the liquid pool is scaled down for the Moon's weak gravity. It makes little difference, because the roof, not the stirring, limits how fast heat gets out.</p>
+    <p><b>The reef, worked out (steps 6 and 7).</b> Three ways to make it. <i>Crystals sink:</i> ilmenite settles with the other late minerals into a thick, lean zone, about a fifth of the pool deep (after Hurwitz and Kring 2014). <i>Grown on the floor:</i> a thin, nearly pure ilmenite layer grows straight onto the floor from the stirred melt, as argued for oxide layers in large intrusions on Earth by Latypov and co-workers. Here the melt is assumed to give up 1% of its mass to that layer. <i>Limited by reducing gas:</i> turning ilmenite to iron needs something to take up the oxygen. The pool's own carbon, at about 50 parts per million, can convert only a few percent of the ilmenite, and only shallower than about 8.5 km. The first two assume the reducing agent comes from somewhere else, and that is not explained. Iron then sets the magnetization as in step 6. The page compares magnetization only; a thin rich layer and a thick lean zone can have the same total, which is what the measurements actually fix.</p>
+    <p><b>The slice (step 7).</b> Distances run along the long axis of the basin, from the center given by Garrick-Bethell and Zuber (2009). The melt shapes of Citron et al. were read off their Figure 2 and are good to about 5 km in thickness and 50 km in position. The measured field is read off the map of Purucker et al. (2012), averaged within 300 km of the axis; trust its shape, not its values. Magma supply and field history are taken to be the same everywhere along the slice, so only melt thickness varies. Other things also differ between north and south and are not in the model: the points opposite the Imbrium and Serenitatis impacts, thorium, the lava ponds, and impactor debris all lie in the north.</p>
     <p><b>What is not pinned down.</b> How deep the pool was. A 50 km pool in the middle and a 20 km layer spread over the whole floor are both in the published work. That difference alone moves the answer from more than a hundred million years to a few tens. For a 20 km layer the answer then depends on how deep the reef is and how cool it must be.</p>
     <p><b>What to treat with care.</b> Steps 5 and 6. When magma came is worked out from a simple mantle column, the field history is a band drawn through scattered measurements, and how much iron the reef makes is not known. They show what follows from each choice.</p>
     <p><b>When magma comes (step 5).</b> A column of mantle under the basin. It is warmed by its own radioactivity (set by its thorium) and cooled through a lid of cold rock that thickens with time. Rock rises through it at a rate given by a standard rule for a stirring mantle. Where rising rock reaches the base of the lid it melts, by the rule of Katz et al. (2003), and that melt is the supply. The impact leaves the mantle below the basin warmer and the lid thinner, which gives an early burst. Then the lid thickens and melting fades. If the mantle has enough thorium it warms up again, and supply returns as a broad hump hundreds of millions of years later. With the starting values the hump peaks near 3.5 billion years ago and ends near 1.8. A 3-D mantle model with no basin in it (U et al., a preprint) gives a similar shape, peaking about 3.6 and fading by about 2. The column gives the shape of the supply through time. It does not give a trustworthy volume, and the melting rule is for Earth's mantle.</p>
@@ -643,6 +692,203 @@ if (typeof module !== 'undefined') module.exports = SPA;
 })(typeof window !== 'undefined' ? window : this);
 </script>
 <script>
+// Where does an ilmenite-rich layer ("the reef") form in a differentiating impact melt pool, and how magnetic can it get?
+// A scaling model in the style of ore-deposit models for layered intrusions. Three ways to make the reef:
+//   "settling"      ilmenite crystallizes with pyroxene and plagioclase and is laid down in their natural (cotectic) proportion,
+//                   giving a thick, low-grade zone (the Hurwitz & Kring 2014 picture). The baseline.
+//   "insitu"        a nearly pure ilmenite layer grows directly on the floor from the convecting melt (Latypov and co-workers);
+//                   thin and very rich; its thickness is set by how much melt is processed. The rest is laid down as in "settling".
+//   "hydromagmatic" the settling pile, then reworked by gas rising through it (Boudreau and co-workers). On the Moon the gas is
+//                   CO made from the pool's own carbon at shallow depth; it is also the reductant, so the iron yield is
+//                   limited by the carbon supply. Fluid upgrading of the layer itself turns out to be tiny on a dry Moon.
+// Everything is per unit area of pool (a 1-D column). Depths are below the pool surface. Mass fraction crystallized is treated
+// as thickness fraction, with the pile building from the floor up (as in Hurwitz & Kring).
+// Every number is sourced or labeled an assumption in notes.md. Returns a plain object; nothing is thrown.
+(function (root) {
+  'use strict';
+  const YR = 3.15576e7, RG = 8.314;
+  const TIO2_IN_ILM = 79.866 / 151.71;     // mass fraction of TiO2 in FeTiO3 (0.526)
+  const FE_IN_ILM = 55.845 / 151.71;       // mass fraction of Fe in FeTiO3 (0.368): FeTiO3 -> Fe + TiO2 + 1/2 O2
+  const M_C = 12.011, M_FE = 55.845, M_CO = 28.010;
+  const G_MOON = 1.62;
+
+  const DEFAULTS = {
+    mechanism: 'settling',  // 'settling' | 'insitu' | 'hydromagmatic'
+    H: 50,                  // pool depth, km (Potter et al. 2012 central pool; Citron et al. 2024 basin average ~20)
+    g: 1.62,                // gravity, m/s2
+    TiO2: 2.21,             // bulk TiO2 of the melt, wt% (Hurwitz & Kring 2014, Table 3, scenario 1a; scenarios span 0.20-2.21)
+    Fsat: 0.74,             // fraction crystallized when ilmenite appears (H&K: 13 km depth in a 50 km pool = 37/50).
+                            //   null = work it out: the point where the melt reaches TiO2resid (use this when changing TiO2)
+    Fend: 0.94,             // fraction crystallized where the ilmenite zone ends (H&K: 3 km depth; ~5% melt left over)
+    DTi: 0.25,              // bulk crystal/melt partitioning of Ti before ilmenite appears. ASSUMPTION, range 0.1-0.65
+    TiO2resid: 5,           // TiO2 of the last melt, wt% (H&K: ~5 wt% in the final ~5% of melt)
+    xIlmOverride: null,     // if set (mass fraction, e.g. 0.0225), forces the ilmenite content of the cotectic zone
+    rhoMelt: 3220,          // kg/m3 (H&K Table 3, scenario 1a)
+    rhoIlm: 4720,           // kg/m3 (H&K)
+    rhoSil: 3200,           // silicate part of the upper cumulates, kg/m3 (H&K give 2.97-3.41 for these layers). ASSUMPTION
+    // does the pool differentiate at all?
+    Hmin: 1.0,              // thinnest sheet known to have differentiated, km (Manicouagan: sections with ~1 km of clast-poor
+                            //   melt fractionated; O'Connell-Cooper & Spray 2011). Earth analog, not a law; range 0.5-2.5
+    grainMm: null,          // dominant crystal diameter, mm. null = estimate from H: 1.5 mm x (H / Hmin)^(2/3). ASSUMPTION
+    grainOnsetMm: 1.5,      // settling starts above this diameter (Cassanelli & Head 2016, lunar gravity)
+    grainFullMm: 4.0,       // settling complete above this diameter (Cassanelli & Head 2016)
+    // in-situ growth on the floor
+    dXinsitu: 0.01,         // mass of ilmenite the melt gives up to the floor layer, per mass of melt above it.
+                            //   ASSUMPTION, range 0.001-0.05 (Bushveld chromitite ~0.001; magnetitite a few percent; see notes)
+    xReef: 0.9,             // ilmenite mass fraction of the floor-grown layer (Bushveld magnetitite >90% oxide; Kruger & Latypov 2022)
+    nLayers: 1,             // how many such layers (Bushveld has at least 26 magnetitite layers). ASSUMPTION for a closed pool
+    // hydromagmatic reworking and reductant
+    cPpm: 50,               // reduced carbon in the pool melt, ppm by mass (Wetzel et al. 2015: 44-64 ppm in lunar volcanic
+                            //   glass magma). Range 1-300 if hydrogen is counted as carbon-equivalent (1 ppm H2 = 6 ppm C)
+    cRetained: 0.5,         // share of that carbon still in the pile when the reef forms. ASSUMPTION, range 0.1-1
+    ilmPerC: 1,             // moles of ilmenite reduced per mole of carbon: 1 if C -> CO, 2 if C -> CO2
+    zCO: 8.5,               // CO forms from graphite only shallower than this, km, at lunar gravity
+                            //   (Nicholis & Rutherford 2009, as cited by Hemingway & Tikoo 2018). Scales as 1/g
+    fluidPerRock: 8,        // kg of fluid needed to rework 1 kg of rock in the terrestrial model (from Marsh, Pasecznyk &
+                            //   Boudreau 2021: ~1.2 litres/cm2 per ~0.5 m of rock; brine density 1000 kg/m3 ASSUMED). Range 3-30
+    xSeam: 0.6,             // oxide fraction of a fluid-made seam (Marsh et al. 2021: chromite ~60% of the seam)
+    // iron metal and magnetization
+    fRed: 0.3,              // fraction of the ilmenite reduced to iron metal. Liang et al. 2024 take 0-0.6
+    fRedMax: 0.6,           // ceiling on that fraction (Liang et al. 2024)
+    kMag: 1.6,              // A/m per wt% iron metal in a 100 microtesla field (Hemingway & Tikoo 2018; uncertain by ~4x)
+    B: 50,                  // field when the reef cooled, microtesla. ASSUMPTION, range ~1-110
+    // reduction kinetics check (Liang et al. 2024, eq. 1-2; diffusion data of Prissel et al. 2020)
+    tSolidMyr: null,        // time for the pool to freeze, Myr. null = conduction scaling H^2 / (4 lambda^2 kappa)
+    kappa: 1e-6,            // thermal diffusivity, m2/s (Cassanelli & Head 2016)
+    lambdaStefan: 0.8,      // freezing-front constant. ASSUMPTION, range 0.5-1
+    windowShare: 0.1,       // share of the freezing time the reef spends hot enough to reduce. ASSUMPTION
+    Tred: 600,              // temperature of the reduction window, deg C (reduction seen at >= 575-600 C)
+    ilmHalfWidthMm: 0.5     // half-width of ilmenite plates, mm. ASSUMPTION, range 0.05-2
+  };
+
+  const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  // rock density and volume fraction for an ilmenite mass fraction x
+  const rhoRock = (x, p) => 1 / (x / p.rhoIlm + (1 - x) / p.rhoSil);
+  const volFrac = (x, p) => x * rhoRock(x, p) / p.rhoIlm;
+
+  // Titanium budget. Returns ilmenite as a mass fraction of the whole pool, and the melt TiO2 when ilmenite appears.
+  function budget(p) {
+    const C0 = p.TiO2 / 100, left = 1 - p.Fsat;
+    const Csat = C0 * Math.pow(left, p.DTi - 1);              // melt TiO2 at ilmenite-in (fractional crystallization)
+    const inMelt = C0 * Math.pow(left, p.DTi);                // TiO2 still in the melt then, per mass of pool
+    const Cres = Math.min(Csat, p.TiO2resid / 100);
+    const toResid = Cres * (1 - p.Fend);                      // locked in the last melt
+    const toSil = p.DTi * 0.5 * (Csat + Cres) * (p.Fend - p.Fsat);   // taken by pyroxene etc. growing alongside
+    const max = Math.max(0, inMelt - toResid) / TIO2_IN_ILM;  // hard ceiling: all Ti not in the last melt
+    let ilm = Math.max(0, inMelt - toResid - toSil) / TIO2_IN_ILM;
+    if (p.xIlmOverride != null) ilm = Math.min(max, p.xIlmOverride * (p.Fend - p.Fsat));
+    return { Csat: Csat * 100, ilmPool: ilm, ilmPoolMax: max, allTi: C0 / TIO2_IN_ILM };
+  }
+
+  // Does the pool differentiate? Returns a 0-1 efficiency and the reasons.
+  function differentiation(p) {
+    const gScale = Math.sqrt(G_MOON / p.g);                   // Stokes: critical size goes as g^-1/2
+    const on = p.grainOnsetMm * gScale, full = p.grainFullMm * gScale;
+    const d = p.grainMm != null ? p.grainMm : p.grainOnsetMm * Math.pow(Math.max(p.H, 1e-6) / p.Hmin, 2 / 3);
+    const thick = p.H >= p.Hmin;
+    let eff = thick ? 1 : 0;
+    // only settling needs big crystals; floor growth separates crystals from melt without them
+    if (p.mechanism !== 'insitu') eff *= clamp((d - on) / (full - on), 0, 1);
+    return { efficiency: eff, thickEnough: thick, grainMm: d, grainOnsetMm: on, grainFullMm: full,
+      verdict: eff >= 1 ? 'yes' : eff > 0 ? 'partial' : 'no' };
+  }
+
+  // Liang et al. (2024): fraction reduced by diffusion into a plate of half-width l in time t; valid to 0.6.
+  function kineticFraction(p, tSolidMyr) {
+    const D = 1e-6 * Math.exp(-188e3 / (RG * (p.Tred + 273.15)));       // Prissel et al. 2020 via Liang et al.
+    const t = p.windowShare * tSolidMyr * 1e6 * YR, l = p.ilmHalfWidthMm * 1e-3;
+    return Math.min(p.fRedMax, 2 / Math.sqrt(Math.PI) * Math.sqrt(D * t) / l);
+  }
+
+  // One layer: thickness (m), ilmenite mass fraction x, fraction reduced f -> the outputs for that layer.
+  function layer(top, bot, x, f, p) {
+    const t = Math.max(0, bot - top) * 1e3, rho = rhoRock(x, p), fe = x * FE_IN_ILM * f * 100, M = p.kMag * fe * p.B / 100;
+    return { top_km: top, bottom_km: bot, thickness_m: t, ilm_wt: x * 100, ilm_vol: volFrac(x, p) * 100,
+      ilm_kg_m2: x * rho * t, fracReduced: f, feMetal_wt: fe, feMetal_kg_m2: x * rho * t * FE_IN_ILM * f,
+      M_Am: M, Mt_A: M * t };
+  }
+
+  function run(over) {
+    const p = Object.assign({}, DEFAULTS, over || {});
+    if (p.Fsat == null) p.Fsat = clamp(1 - Math.pow(p.TiO2 / p.TiO2resid, 1 / (1 - p.DTi)), 0, 0.99);
+    if (p.Fend <= p.Fsat) p.Fend = p.Fsat + 0.2 * (1 - p.Fsat);            // keep the same share of last melt as the default
+    const H = p.H, colMass = p.rhoMelt * H * 1e3;             // kg of pool per m2
+    const b = budget(p), dif = differentiation(p);
+    const tSolid = p.tSolidMyr != null ? p.tSolidMyr : Math.pow(H * 1e3, 2) / (4 * p.lambdaStefan * p.lambdaStefan * p.kappa) / YR / 1e6;
+    const fKin = kineticFraction(p, tSolid);
+    const zTop = H * (1 - p.Fend), zBot = H * (1 - p.Fsat);  // the ilmenite zone of the settling picture
+    const zCO = p.zCO * G_MOON / p.g;
+    const avail = b.ilmPool * colMass;                         // ilmenite that crystallizes after ilmenite-in, kg/m2
+    const sorted = avail * dif.efficiency;                     // the part that ends up in the zone rather than spread through the pool
+    const fAsk = Math.min(p.fRed, fKin);
+    const out = { mechanism: p.mechanism, H_km: H, differentiates: dif.verdict, differentiation: dif,
+      TiO2_at_saturation_wt: b.Csat, tSolid_Myr: tSolid, kineticFraction: fKin, zCO_km: zCO,
+      ilmAvailable_kg_m2: avail, ilmCeiling_kg_m2: b.ilmPoolMax * colMass, notes: [] };
+
+    // cotectic zone holding a given ilmenite mass between two depths: solve x from mass = x * rho(x) * thickness
+    const gradeFor = (mass, thick_m) => {
+      if (thick_m <= 0 || mass <= 0) return 0;
+      const q = mass / thick_m;                                // = x * rho(x)
+      return clamp(q / (p.rhoSil + q * (1 - p.rhoSil / p.rhoIlm)), 0, 1);
+    };
+
+    let reef, zone = null, seam = null;
+    if (sorted <= 0) {
+      reef = layer(zTop, zTop, 0, 0, p);
+      out.notes.push(dif.thickEnough ? 'Crystals too small to settle: ilmenite stays spread through the pool, no reef.'
+        : 'Sheet thinner than the thinnest known differentiated melt sheet: no reef.');
+    } else if (p.mechanism === 'insitu') {
+      // floor layer: ilmenite pulled from the melt column that sits above the floor when ilmenite appears
+      const want = p.nLayers * p.dXinsitu * p.rhoMelt * (zBot * 1e3);          // kg/m2 of ilmenite
+      const perM = p.xReef * rhoRock(p.xReef, p), room = (zBot - zTop) * 1e3;       // kg of ilmenite per m of reef; space available
+      const got = Math.min(want, sorted, room * perM), tReef = got / perM;      // m
+      if (want > got) out.notes.push('Floor layer capped by the titanium budget (or by the space between ilmenite-in and the last melt).');
+      reef = layer(zBot - tReef / 1e3, zBot, p.xReef, fAsk, p);
+      const rest = sorted - got, zt = (zBot - zTop) * 1e3 - tReef;
+      zone = layer(zTop, zBot - tReef / 1e3, gradeFor(rest, zt), fAsk, p);
+    } else {
+      const x = gradeFor(sorted, (zBot - zTop) * 1e3);
+      if (p.mechanism === 'settling') reef = layer(zTop, zBot, x, fAsk, p);
+      else {
+        // hydromagmatic: only the part shallower than zCO sees CO; carbon supply caps the iron
+        const bot = Math.min(zBot, zCO), has = bot > zTop;
+        const ilmIn = has ? x * rhoRock(x, p) * (bot - zTop) * 1e3 : 0;
+        const carbon = p.cPpm * 1e-6 * colMass * p.cRetained;                  // kg C per m2
+        const fSupply = ilmIn > 0 ? carbon * p.ilmPerC / M_C * 151.71 / ilmIn : 0;
+        const f = has ? Math.min(fAsk, fSupply) : 0;
+        reef = layer(zTop, has ? bot : zTop, has ? x : 0, f, p);
+        reef.limitedBy = !has ? 'ilmenite zone lies below the CO depth' : fSupply < fAsk ? 'carbon supply' : fKin < p.fRed ? 'kinetics' : 'fRed';
+        if (zBot > zCO && has) zone = layer(zCO, zBot, x, 0, p);              // deeper ilmenite, unreduced
+        // fluid upgrading in Boudreau's sense: rock reworked = fluid mass / (fluid needed per kg rock)
+        const fluid = carbon * M_CO / M_C, reworked = fluid / p.fluidPerRock;  // kg rock per m2
+        const sIlm = Math.min(reworked * x, ilmIn), sT = sIlm / (p.xSeam * rhoRock(p.xSeam, p));
+        seam = { thickness_m: sT, ilm_wt: p.xSeam * 100, rockReworked_m: reworked / rhoRock(x, p), top_km: zTop };
+        if (!has) out.notes.push('No reduction: the ilmenite zone is deeper than CO can form.');
+      }
+    }
+    out.reef = reef; out.rest = zone; out.seam = seam; out.Fsat = p.Fsat; out.Fend = p.Fend;
+    if (b.Csat < p.TiO2resid * 0.999) out.notes.push('Melt TiO2 at the chosen Fsat is below that of the ilmenite-saturated last melt: ilmenite probably appears later. Try Fsat: null.');
+
+    // totals over the column, and bookkeeping
+    const parts = [reef, zone].filter(Boolean);
+    const sum = k => parts.reduce((s, L) => s + L[k], 0);
+    out.ilmInLayers_kg_m2 = sum('ilm_kg_m2');
+    out.ilmDispersed_kg_m2 = avail - sorted;
+    out.total = { thickness_m: sum('thickness_m'), feMetal_kg_m2: sum('feMetal_kg_m2'), Mt_A: sum('Mt_A') };
+    out.massBalanceOK = out.ilmInLayers_kg_m2 <= avail * (1 + 1e-9) && avail <= out.ilmCeiling_kg_m2 * (1 + 1e-9) &&
+      b.ilmPoolMax <= b.allTi;
+    // carbon the whole pool would have to hold (ppm) to make this much iron metal
+    out.carbonNeeded_ppm = out.total.feMetal_kg_m2 / M_FE * M_C / p.ilmPerC / (colMass * p.cRetained) * 1e6;
+    out.carbonShort = out.carbonNeeded_ppm > p.cPpm * (1 + 1e-9);
+    out.fractionOfReefAboveCO = reef.thickness_m > 0 ? clamp((zCO - reef.top_km) / (reef.bottom_km - reef.top_km), 0, 1) : 0;
+    return out;
+  }
+
+  const REEF = { run, DEFAULTS, budget, differentiation };
+  if (typeof module !== 'undefined' && module.exports) module.exports = REEF; else root.REEF = REEF;
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script>
 (() => {
   const $ = id => document.getElementById(id);
   const TEND = 3000, TMIN = 0.1, AGE0 = SPA.AGE0;
@@ -850,7 +1096,7 @@ if (typeof module !== 'undefined') module.exports = SPA;
     $('rTop').textContent = never(t10) ? NV : words(t10); $('rVol').textContent = through < 0.05 ? 'none' : through.toFixed(0) + ' km';
     $('status').textContent = c.censored ? '' : t10 < c.tOpen * 0.5 ? 'The top freezes long before the bottom.' : 'With these settings even the top is slow to freeze.';
     $('oTp').textContent = words(S.r.ts[sampleAt(S.tPlay)]) + ' after the impact';
-    agePdf(); drawSection(); drawProfile(); sweepDraw(); ageDraw(); torDraw(); if (EN) { if (!EW) ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); }
+    agePdf(); drawSection(); drawProfile(); sweepDraw(); ageDraw(); torDraw(); if (EN) { if (!EW) ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); spatialDraw(); }
   }
   // ---------- which settings matter ----------
   const KN = [['H', 'How deep the melt pool is', 20, 65, v => v + ' km'], ['ks', 'How well the rock carries heat', 1.6, 3.0, v => v.toFixed(1) + ' W/m/K'], ['xres', 'Where the last melt collects', 0.15, 0.9, v => v < 0.5 ? 'near top' : 'at bottom'],
@@ -943,7 +1189,12 @@ if (typeof module !== 'undefined') module.exports = SPA;
   const pAbove = (age, need) => 0.5 * (1 - erf(Math.log(need / fieldMed(age)) / FSIG / Math.SQRT2));
   // Field needed to magnetize rock holding fe wt% iron metal to the strength the anomalies call for. Hemingway & Tikoo (2018): about 1.6 A/m per wt% iron in a 100 µT field.
   const FE_BASALT = 0.08, needField = fe => 100 * val('mreq') / (1.6 * fe);
-  const detect = age => pAbove(age, needField(val('feReef')));
+  // The reef, worked out: where it forms, how thick and rich it is, and how much iron metal it can make (reef.js).
+  const RMECH = ['rSet', 'rIn', 'rHy'], RNAME = { rSet: 'settling', rIn: 'insitu', rHy: 'hydromagmatic' };
+  function reefAt(H) { const mech = RNAME[RMECH.find(k => on(k)) || 'rSet'], r = REEF.run({ H, mechanism: mech, xIlmOverride: mech === 'insitu' ? null : val('ilm') / 100, fRed: val('fred'), B: 100 }), f = r.reef;
+    return f && f.feMetal_wt > 0 ? { fe: f.feMetal_wt, t: f.thickness_m, top: f.top_km, bot: f.bottom_km, ilm: f.ilm_wt, red: f.fracReduced, eff: r.differentiation.efficiency } : { fe: 0, t: 0, top: 0, bot: 0, ilm: 0, red: 0, eff: 0 }; }
+  const fmtNeed = n => !isFinite(n) ? 'no field is enough' : 'needs about ' + (n < 10 ? n.toFixed(1) : Math.round(n)) + ' µT';
+  const detect = age => pAbove(age, needField(reefAt(val('H')).fe));
   let SUPC = null, SUPK = '';
   function supplyBins(sup) { const nb = TV.length - 1, Sc = new Float64Array(nb); CURVES.sMare = mareCurve(val('shelf'));
     if (sup === 'sCol') { const Rb = val('Llid') * 1e3 / val('klid'), key = [val('qTh'), val('qTp'), val('qImp'), Rb].join(); if (key !== SUPK) { SUPC = SUPPLY.run({ ThM: val('qTh'), Tp0: val('qTp'), dTimp: val('qImp'), Rb }); SUPK = key; }
@@ -1017,15 +1268,16 @@ if (typeof module !== 'undefined') module.exports = SPA;
     if (!EN || !EW || !AG) { DK = null; return; } const nb = TV.length - 1, n = EN.length, h1 = new Float64Array(nb + 1), h3 = new Float64Array(nb + 1); let sw = 0;
     for (let i = 0; i < n; i++) { const w = EW[i]; sw += w; const k1 = Math.min(nb, Math.floor(EN[i][15] / (TV[1] - TV[0]))), k3 = Math.min(nb, Math.floor(EDATE[i] / (TV[1] - TV[0]))); h1[k1] += w; h3[k3] += w; }
     const S0 = AG.S, R1 = new Float64Array(nb), R3 = new Float64Array(nb), pA = new Float64Array(nb), pB = new Float64Array(nb), Sn = new Float64Array(nb), my = new Float64Array(NBY); let c1 = 0, c3 = 0, st = 0; for (let k = 0; k < nb; k++) st += S0[k];
-    const needA = needField(FE_BASALT), needB = needField(val('feReef')); let sA = 0, sB = 0, sR = 0;
+    const RF = reefAt(val('H')), needA = needField(FE_BASALT), needB = needField(RF.fe); let sA = 0, sB = 0, sR = 0;
     for (let k = 0; k < nb; k++) { R1[k] = sw > 0 ? (c1 + 0.5 * h1[k]) / sw : 0; R3[k] = sw > 0 ? (c3 + 0.5 * h3[k]) / sw : 0; c1 += h1[k]; c3 += h3[k]; const age = AGE0 - 0.5 * (TV[k] + TV[k + 1]) / 1000; Sn[k] = st > 0 ? S0[k] / st : 0;
       pA[k] = Sn[k] * R1[k] * pAbove(age, needA); pB[k] = Sn[k] * R3[k] * pAbove(age, needB); sA += pA[k]; sB += pB[k]; const w = Sn[k] * R3[k]; sR += w;
       if (w > 0) { const mu = Math.log(fieldMed(age)); let prev = 0; for (let j = 0; j < NBY; j++) { const top = BLO + (j + 1) * (BHI - BLO) / NBY, cdf = 0.5 * (1 + erf((top - mu) / FSIG / Math.SQRT2)); my[j] += w * (cdf - prev); prev = cdf; } } }
     const med = (p, s) => { if (s <= 0) return NaN; let c = 0; for (let k = 0; k < nb; k++) { c += p[k]; if (c >= 0.5 * s) return 0.5 * (TV[k] + TV[k + 1]); } return NaN; };
     DK = { Sn, pA, pB, my, needA, needB, sA, sB, sR, mA: med(pA, sA), mB: med(pB, sB), any: st > 0 };
     const pc = x => !DK.any ? '–' : x < 0.005 ? (x <= 0 ? 'none' : 'under 1%') : Math.round(100 * x) + '%', ag = t => isNaN(t) ? '' : ', mostly near ' + (AGE0 - t / 1000).toFixed(1) + ' billion years ago';
-    $('vA').textContent = pc(sA); $('vB').textContent = pc(sB); $('vAn').textContent = 'needs about ' + Math.round(needA) + ' µT' + (sA >= 0.005 ? ag(DK.mA) : ''); $('vBn').textContent = 'needs about ' + (needB < 10 ? needB.toFixed(1) : Math.round(needB)) + ' µT' + (sB >= 0.005 ? ag(DK.mB) : '');
-    $('omreq').textContent = val('mreq').toFixed(1) + ' A/m'; $('ofeReef').textContent = val('feReef').toFixed(1) + '% by weight';
+    $('vA').textContent = pc(sA); $('vB').textContent = pc(sB); $('vAn').textContent = fmtNeed(needA) + (sA >= 0.005 ? ag(DK.mA) : ''); $('vBn').textContent = fmtNeed(needB) + (sB >= 0.005 ? ag(DK.mB) : '');
+    $('omreq').textContent = val('mreq').toFixed(2) + ' A/m'; $('oilm').textContent = val('ilm').toFixed(1) + '% by weight'; $('ofred').textContent = Math.round(100 * val('fred')) + '%'; $('ilm').closest('.ctl').style.opacity = on('rIn') ? 0.4 : 1; $('fred').closest('.ctl').style.opacity = on('rHy') ? 0.4 : 1;
+    $('reefRead').textContent = RF.fe > 0 ? 'For the ' + val('H') + ' km pool of step 1 the reef is ' + (RF.t >= 1000 ? (RF.t / 1000).toFixed(1) + ' km' : Math.round(RF.t) + ' m') + ' thick, ' + (RF.top).toFixed(1) + ' to ' + RF.bot.toFixed(1) + ' km down, with ' + (RF.ilm < 10 ? RF.ilm.toFixed(1) : Math.round(RF.ilm)) + '% ilmenite. ' + (on('rHy') ? 'The pool\u2019s own carbon can turn only ' + (100 * RF.red).toFixed(0) + '% of it to iron. ' : '') + 'That makes ' + (RF.fe < 1 ? RF.fe.toFixed(2) : RF.fe.toFixed(1)) + '% iron metal.' : 'A pool this thin does not sort its minerals into layers, so there is no reef.';
   }
   function fieldDraw() {
     if (!EN || !ESTAT) return; dikeCalc(); const [g, W, Hh] = fit($('fld')), nar = W < 560, m = { l: 46, r: nar ? 44 : 104, t: 14, b: 38 }, pw = W - m.l - m.r, phAll = Hh - m.t - m.b, gap = 24;
@@ -1041,7 +1293,8 @@ if (typeof module !== 'undefined') module.exports = SPA;
       g.beginPath(); g.moveTo(Math.max(m.l, X(age + ea)), y); g.lineTo(Math.min(m.l + pw, X(age - ea)), y); g.stroke();
       if (q === 'ul') { const y1 = Math.min(m.t + ph, y + 16); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y1); g.stroke(); g.beginPath(); g.moveTo(x - 4, y1 - 5); g.lineTo(x, y1); g.lineTo(x + 4, y1 - 5); g.stroke(); g.beginPath(); g.arc(x, y, 4, 0, 6.3); g.fillStyle = paper; g.fill(); g.stroke(); }
       else { g.beginPath(); g.moveTo(x, Y(hi)); g.lineTo(x, Y(lo)); g.stroke(); g.beginPath(); g.arc(x, y, q === 'ce' ? 6 : 4.5, 0, 6.3); g.fill(); g.strokeStyle = paper; g.lineWidth = 1.5; g.stroke(); } }
-    if (DK) { g.font = '700 12px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; for (const [need, col, lab] of [[DK.needA, melt, nar ? 'needed: basalt' : 'needed if the dike’s own basalt is the magnet'], [DK.needB, reef, nar ? 'needed: reef iron' : 'needed if the reef’s new iron is the magnet']]) { const y = Y(need); g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(m.l, y); g.lineTo(m.l + pw + (nar ? 0 : m.r - 22), y); g.stroke(); g.fillStyle = col; g.textBaseline = 'bottom'; halo(lab + ': ' + (need < 10 ? need.toFixed(1) : Math.round(need)) + ' µT', m.l + pw - 6, y - 3); }
+    if (DK && Math.abs(Math.log(DK.needA / (100 * 0.22 / (1.6 * FE_BASALT)))) > 0.2) { const nP = 100 * 0.22 / (1.6 * FE_BASALT), yP = Y(nP); g.strokeStyle = melt; g.lineWidth = 1.5; g.setLineDash([3, 4]); g.beginPath(); g.moveTo(m.l, yP); g.lineTo(m.l + pw, yP); g.stroke(); g.setLineDash([]); g.font = '12px Archivo, system-ui, sans-serif'; g.fillStyle = melt; g.textAlign = 'left'; g.textBaseline = 'bottom'; halo(nar ? 'Purucker et al. swarm' : 'ordinary basalt in the wide, crust-deep swarm of Purucker et al. (2012): ' + Math.round(nP) + ' µT', X(3.0), yP - 3); }
+    if (DK) { g.font = '700 12px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; for (const [need, col, lab] of [[DK.needA, melt, nar ? 'needed: basalt' : 'needed if the dike’s own basalt is the magnet'], [DK.needB, reef, nar ? 'needed: reef iron' : 'needed if the reef’s new iron is the magnet']]) { const y = Y(need); g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(m.l, y); g.lineTo(m.l + pw + (nar ? 0 : m.r - 22), y); g.stroke(); g.fillStyle = col; g.textBaseline = need > 2500 ? 'top' : 'bottom'; halo(lab + ': ' + (!isFinite(need) ? 'no field is enough' : need > 3000 ? 'over 3,000 µT' : (need < 10 ? need.toFixed(1) : Math.round(need)) + ' µT'), m.l + pw - 6, need > 2500 ? y + 3 : y - 3); }
       g.font = '12px Archivo, system-ui, sans-serif';
       if (!nar && DK.sR > 0) { let mx = 1e-12; for (let j = 0; j < NBY; j++) mx = Math.max(mx, DK.my[j]); const x0 = m.l + pw + 8, wM = m.r - 32; g.fillStyle = ink; g.globalAlpha = 0.45; for (let j = 0; j < NBY; j++) { const b0 = Math.exp(BLO + j * (BHI - BLO) / NBY), b1 = Math.exp(BLO + (j + 1) * (BHI - BLO) / NBY), ya = Y(b1), yb = Y(b0); g.fillRect(x0, ya + 0.5, DK.my[j] / mx * wM, Math.max(1, yb - ya - 1)); } g.globalAlpha = 1;
         g.save(); g.translate(W - 4, m.t + ph / 2); g.rotate(-Math.PI / 2); g.fillStyle = mute; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('field when dikes reach a ready reef', 0, 0); g.restore(); } }
@@ -1079,6 +1332,7 @@ if (typeof module !== 'undefined') module.exports = SPA;
     const ink = css('--ink'), mute = css('--mute'), rule = css('--rule'), n = EN.length, yc = CV[NS]; let wmax = 1e-12; for (let i = 0; i < n; i++) wmax = Math.max(wmax, EW[i]);
     for (let c = 0; c < NS; c++) { const cc = CV[c], lg = cc[6], x0 = ml + (c % per) * cw + 4, y0 = 8 + Math.floor(c / per) * (chh + mb), w = cw - 12, hh = chh; g.strokeStyle = rule; g.lineWidth = 1; g.strokeRect(x0, y0, w, hh); g.fillStyle = ink;
       for (let i = 0; i < n; i++) { const a = EW[i] / wmax; if (a < 0.03) continue; const fx = (cc[1](EN[i], i) - cc[2]) / (cc[3] - cc[2]), fy = (yc[1](EN[i], i) - yc[2]) / (yc[3] - yc[2]); g.globalAlpha = Math.min(0.8, 0.1 + 0.6 * a); g.fillRect(x0 + fx * (w - 2), y0 + (1 - fy) * (hh - 2), 2, 2); } g.globalAlpha = 1;
+      if (c === 0) { g.font = '11px Archivo, system-ui, sans-serif'; for (const [v, lab] of [[20, 'Citron'], [50, 'Potter; Hurwitz & Kring']]) { const xm = x0 + (v - cc[2]) / (cc[3] - cc[2]) * w; g.strokeStyle = css('--melt'); g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(xm, y0); g.lineTo(xm, y0 + hh); g.stroke(); g.setLineDash([]); g.fillStyle = css('--melt'); g.textAlign = 'left'; g.textBaseline = 'top'; g.lineWidth = 3; g.strokeStyle = css('--paper'); g.strokeText(lab, xm + 3, y0 + 3); g.fillText(lab, xm + 3, y0 + 3); } }
       g.fillStyle = mute; g.font = '11px Archivo, system-ui, sans-serif'; g.textBaseline = 'top'; for (const t of cc[4]) { const f = ((lg ? Math.log10(t) : t) - cc[2]) / (cc[3] - cc[2]); g.textAlign = f < 0.08 ? 'left' : f > 0.92 ? 'right' : 'center'; g.fillText(cc[7] ? (t < 0.5 ? 'top' : 'bottom') : t, x0 + f * w, y0 + hh + 3); }
       g.fillStyle = ink; g.font = '600 12px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(cc[0], x0 + w / 2, y0 + hh + 18, w);
       if (c % per === 0) { g.fillStyle = mute; g.font = '11px Archivo, system-ui, sans-serif'; g.textAlign = 'right'; for (const [t, lab] of [[10, '10'], [100, '100'], [1000, '1,000'], [TEND, 'never']]) { const f = (Math.log10(t) - yc[2]) / (yc[3] - yc[2]); g.textBaseline = f > 0.92 ? 'top' : f < 0.08 ? 'bottom' : 'middle'; g.fillText(lab, x0 - 4, y0 + (1 - f) * hh); }
@@ -1101,14 +1355,78 @@ if (typeof module !== 'undefined') module.exports = SPA;
       if (col === 0 && row > 0) { const c = CV[row], lg = c[6]; g.fillStyle = mute; g.textAlign = 'right'; const tk = small ? [c[4][0], c[4][c[4].length - 1]] : c[4]; for (const t of tk) { const f = ((lg ? Math.log10(t) : t) - c[2]) / (c[3] - c[2]); g.textBaseline = f < 0.08 ? 'bottom' : f > 0.92 ? 'top' : 'middle'; g.fillText(c[7] ? (t < 0.5 ? 'top' : 'btm') : t, x0 - 4, y0 + (1 - f) * in_); } } }
     g.save(); g.fillStyle = ink; g.font = '11px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; for (let row = 1; row < nv; row++) { g.save(); g.translate(2, 4 + row * cell + cell / 2); g.rotate(-Math.PI / 2); g.fillText(small ? CV[row][5] : CV[row][0], 0, 0, cell - 2); g.restore(); } g.restore();
   }
-  function ensRefresh() { ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); }
+  // ---------- across the basin ----------
+  // A south-to-north slice. Each point has a melt thickness; its clocks come from the step 6 pools of that thickness.
+  const SPX = [], SPR = 1250; for (let x = -SPR; x <= SPR; x += 25) SPX.push(x);          // km from the basin center along its long axis, north positive
+  // Published melt shapes, as [distance, thickness] in km. Citron's are read off their Figure 2 (good to about 5 km and 50 km) and are
+  // listed with the impact travelling toward positive distance; they are flipped if the impact travelled south.
+  const SHAPES = {
+    spPot: { dir: 0, t: [[-1250, 0], [-230, 0], [-200, 50], [200, 50], [230, 0], [1250, 0]], note: 'Potter et al. (2012), as used by Hurwitz and Kring (2014): a pool 50 km deep and 200 km in radius. Its edge is drawn sharp because the papers do not give its shape.' },
+    spVau: { dir: 0, t: [[-1250, 0], [-1000, 0], [-970, 25], [970, 25], [1000, 0], [1250, 0]], note: 'Vaughan et al. (2013): the same melt spread 25 km thick over the whole inner basin.' },
+    spGen: { dir: 1, t: [[-1250, 0], [-637, 0], [-546, 2], [-455, 10.1], [-364, 32.9], [-273, 56.9], [-182, 66.4], [-91, 72.4], [0, 69.6], [91, 60.9], [182, 48.8], [273, 40.1], [364, 40.1], [455, 39.3], [546, 46.5], [637, 51.4], [728, 22.5], [819, 3.5], [910, 3.8], [1000, 0], [1250, 0]], note: 'Citron et al. (2024), melt where their simulation leaves it, read off their Figure 2. It is deepest just behind the center and a thick lobe runs on in the direction the impact was travelling.' },
+    spCit: { dir: 1, t: [[-1250, 0], [-700, 0], [-690, 11], [-650, 17.5], [800, 17.5], [850, 17], [870, 10], [900, 0], [1250, 0]], note: 'Citron et al. (2024), after they spread the melt evenly over the basin floor. The text says about 20 km; their figure shows about 17.5.' } };
+  const DEBRIS = [[-1250, 0], [-1000, 0], [-950, 0.9], [-900, 2.7], [-850, 9.2], [-800, 9.4], [-750, 9.5], [-700, 4.8], [-650, 0], [850, 0], [900, 20.4], [950, 21.6], [1000, 20.7], [1100, 21.3], [1250, 21]];   // mantle and impactor material on the rim, Citron Fig. 2e
+  // What is where on the Moon, along the same line (distances from Garrick-Bethell & Zuber's basin center; field read off Purucker et al. 2012, Fig. 2).
+  const OBS_FIELD = [[-1125, 0.67], [-975, 1.04], [-825, 0.8], [-675, 0.85], [-525, 0.92], [-375, 0.74], [-225, 1.14], [-75, 1.15], [75, 1.68], [225, 0.91], [375, 0.76], [525, 1.21], [675, 2.19], [825, 2.96], [975, 2.42], [1125, 1.7], [1250, 1.65]];
+  const OBS_MARKS = [{ x0: 675, x1: 1125, label: 'strongest magnetic signals', row: 0, c: 'cold' }, { x0: 860, x1: 890, label: 'the one dike swarm fitted by Purucker et al.', row: 1, c: 'cold' },
+    { x0: 655, x1: 700, label: 'points opposite the Imbrium and Serenitatis impacts', row: 2, c: 'mute' }, { x0: 745, x1: 775, label: 'thorium hot spot', row: 4, c: 'mute' },
+    { x0: 300, x1: 670, label: 'largest lava ponds', row: 3, c: 'mute', right: 0 }, { x0: -720, x1: -650, label: 'Schrödinger, a large later crater', row: 1, c: 'mute' }];
+  const interp = (t, x) => { if (x <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (x <= t[i][0]) return t[i - 1][1] + (t[i][1] - t[i - 1][1]) * (x - t[i - 1][0]) / (t[i][0] - t[i - 1][0]); return t[t.length - 1][1]; };
+  const spShape = () => Object.keys(SHAPES).find(k => on(k)), spSign = () => on('spDirS') ? -1 : 1;
+  const spH = x => { const k = spShape(); if (k) return interp(SHAPES[k].t, SHAPES[k].dir ? spSign() * x : x); const a = val('spA'), base = val('spHm') + (val('spHc') - val('spHm')) * Math.exp(-Math.pow(x / val('spW'), 2)); return Math.max(0, base * (1 - a * x / SPR)); };
+  let SP = null; const NLB = 70, LB0 = Math.log(3), LB1 = Math.log(3000);
+  function spatialCalc() {
+    if (!EN || !EW || !AG || !DK) { SP = null; return; } const n = EN.length, nk = TV.length - 1, dtv = TV[1] - TV[0], out = [];
+    for (const x of SPX) { const H = spH(x); if (H < 0.5) { out.push({ x, H: 0, q16: NaN, q50: NaN, q84: NaN, mark: 0, reef: false, rf: { fe: 0, t: 0, top: 0, bot: 0 }, sig: 0 }); continue; } const Hq = Math.min(80, Math.max(10, H)), hb = new Float64Array(nk + 1), lb = new Float64Array(NLB + 1); let sw = 0;
+      for (let i = 0; i < n; i++) { const z = (EN[i][0] - Hq) / 4; if (z > 3 || z < -3) continue; const w = EW[i] * Math.exp(-0.5 * z * z); if (w <= 0) continue; sw += w; const d = EDATE[i]; hb[Math.min(nk, Math.floor(d / dtv))] += w; lb[d >= TEND * 0.999 ? NLB : Math.min(NLB - 1, Math.max(0, Math.floor((Math.log(Math.max(d, 3)) - LB0) / (LB1 - LB0) * NLB)))] += w; }
+      const q = p => { if (sw <= 0) return NaN; let c = 0; for (let j = 0; j < NLB; j++) { c += lb[j]; if (c >= p * sw) return Math.exp(LB0 + (j + 0.5) * (LB1 - LB0) / NLB); } return TEND; };
+      const rf = reefAt(H), need = needField(rf.fe), reef = rf.fe > 0; let c = 0, mark = 0; for (let k = 0; k < nk; k++) { const R = sw > 0 ? (c + 0.5 * hb[k]) / sw : 0; c += hb[k]; if (reef) mark += DK.Sn[k] * pAbove(AGE0 - 0.5 * (TV[k] + TV[k + 1]) / 1000, need) * R; }
+      out.push({ x, H, q16: q(0.16), q50: q(0.5), q84: q(0.84), mark, reef, rf, sig: mark * rf.t }); }
+    SP = out; const at = x0 => out.reduce((a, b) => Math.abs(b.x - x0) < Math.abs(a.x - x0) ? b : a), pc = v => v < 0.005 ? (v <= 0 ? 'none' : 'under 1%') : Math.round(100 * v) + '%', N = at(850), C = at(0), So = at(-850);
+    $('spN').textContent = pc(N.mark); $('spC').textContent = pc(C.mark); $('spS').textContent = pc(So.mark);
+    const wd = o => o.H <= 0 ? 'there is no melt' : (isNaN(o.q50) ? '' : (o.q50 >= TEND * 0.999 ? 'a dike can never leave a mark' : 'a dike could first leave a mark after ' + words(o.q50)) + ' (' + Math.round(o.H) + ' km of melt, reef ' + (o.rf.t >= 1000 ? (o.rf.t / 1000).toFixed(1) + ' km' : Math.round(o.rf.t) + ' m') + ' thick)');
+    const k = spShape(); $('spStatus').textContent = (k ? SHAPES[k].note + ' ' : '') + 'Near the northern rim ' + wd(N) + '. At the center ' + wd(C) + '. Near the southern rim ' + wd(So) + '.';
+    $('spDirRow').style.opacity = k && SHAPES[k].dir ? 1 : 0.4;
+    for (const [id, f] of [['spHc', v => v + ' km'], ['spHm', v => v + ' km'], ['spW', v => v + ' km'], ['spA', v => v === 0 ? 'even' : v > 0 ? 'thicker in the south' : 'thicker in the north']]) $('o' + id).textContent = f(val(id));
+  }
+  function spatialDraw() {
+    spatialCalc(); if (!SP) return; const [g, W, Hh] = fit($('sp')), nar = W < 560, m = { l: 50, r: 16, t: 74, b: 36 }, pw = W - m.l - m.r, phAll = Hh - m.t - m.b, gap = 22, p1 = Math.round((phAll - 2 * gap) * 0.3), p2 = Math.round((phAll - 2 * gap) * 0.38), p3 = phAll - 2 * gap - p1 - p2, y1 = m.t, y2 = y1 + p1 + gap, y3 = y2 + p2 + gap;
+    const ink = css('--ink'), mute = css('--mute'), melt = css('--melt'), cold = css('--cold'), reef = css('--reef'), rule = css('--rule'), paper = css('--paper'); const X = x => m.l + (x + SPR) / (2 * SPR) * pw; g.clearRect(0, 0, W, Hh); g.font = '12px Archivo, system-ui, sans-serif';
+    const halo = (txt, x, y) => { g.lineWidth = 4; g.strokeStyle = paper; g.strokeText(txt, x, y); g.fillText(txt, x, y); };
+    // observations, if the data file is present
+    g.font = '11px Archivo, system-ui, sans-serif'; for (const o of OBS_MARKS) { const xa = X(o.x0), xb = X(o.x1), y = 4 + o.row * 13, col = o.c === 'cold' ? cold : mute; g.fillStyle = col; g.fillRect(xa, y + 2, Math.max(4, xb - xa), 6); g.textBaseline = 'middle'; const left = o.right === 0 || xb > m.l + pw - (nar ? 60 : 250); g.textAlign = left ? 'right' : 'left'; if (!nar || o.row === 0) halo(o.label, left ? xa - 5 : xb + 5, y + 5); } g.font = '12px Archivo, system-ui, sans-serif';
+    // top: the slice
+    const Zm = Math.max(30, ...SP.map(o => o.H)) * 1.08, YZ = z => y1 + z / Zm * p1; if (on('spDeb')) { g.fillStyle = mute; g.globalAlpha = 0.5; g.beginPath(); g.moveTo(X(-SPR), y1); for (const x of SPX) g.lineTo(X(x), YZ(Math.min(Zm, interp(DEBRIS, spSign() * x)))); g.lineTo(X(SPR), y1); g.closePath(); g.fill(); g.globalAlpha = 1; } g.fillStyle = melt; g.globalAlpha = 0.55; g.beginPath(); g.moveTo(X(-SPR), y1); for (const o of SP) g.lineTo(X(o.x), YZ(o.H)); g.lineTo(X(SPR), y1); g.closePath(); g.fill(); g.globalAlpha = 1;
+    g.fillStyle = reef; g.beginPath(); g.moveTo(X(SP[0].x), YZ(SP[0].rf.top)); for (const o of SP) g.lineTo(X(o.x), YZ(o.rf.top)); for (let i = SP.length - 1; i >= 0; i--) g.lineTo(X(SP[i].x), Math.max(YZ(SP[i].rf.bot), YZ(SP[i].rf.top) + (SP[i].reef ? 2.5 : 0))); g.closePath(); g.fill();
+    g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, y1, pw, p1); g.fillStyle = mute; g.textAlign = 'right'; g.textBaseline = 'middle'; for (let z = 0; z <= Zm; z += Zm > 60 ? 20 : 10) g.fillText(z + ' km', m.l - 5, YZ(z)); g.textAlign = 'left'; g.textBaseline = 'bottom'; g.fillStyle = ink; halo('melt', m.l + 6, y1 + p1 - 4); for (const xr of [-970, 970]) { g.strokeStyle = mute; g.lineWidth = 1; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(X(xr), y1); g.lineTo(X(xr), y3 + p3); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = xr < 0 ? 'left' : 'right'; g.textBaseline = 'bottom'; g.fillText('rim', X(xr) + (xr < 0 ? 4 : -4), y1 + p1 - 4); }
+    // middle: date of the first possible mark
+    const LY0 = Math.log10(5), LY1 = Math.log10(TEND), YT = t => y2 + (1 - (Math.log10(Math.min(TEND, Math.max(5, t))) - LY0) / (LY1 - LY0)) * p2;
+    for (const [t, lab] of [[(AGE0 - 3.56) * 1000, 'field strong until here'], [(AGE0 - 3.19) * 1000, 'field weak from here']]) { g.strokeStyle = mute; g.setLineDash([5, 4]); g.lineWidth = 1.2; g.beginPath(); g.moveTo(m.l, YT(t)); g.lineTo(m.l + pw, YT(t)); g.stroke(); g.setLineDash([]); g.fillStyle = mute; g.textAlign = 'right'; g.textBaseline = 'bottom'; if (!nar || t < 800) g.fillText(lab, m.l + pw - 5, YT(t) - 2); }
+    const hw = 12.5 / (2 * SPR) * pw; g.fillStyle = ink; g.globalAlpha = 0.18; for (const o of SP) if (o.H > 0) g.fillRect(X(o.x) - hw, YT(o.q84), 2 * hw + 0.5, YT(o.q16) - YT(o.q84)); g.globalAlpha = 1;
+    g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); let pen2 = false; for (const o of SP) { if (o.H > 0) { pen2 ? g.lineTo(X(o.x), YT(o.q50)) : g.moveTo(X(o.x), YT(o.q50)); pen2 = true; } else pen2 = false; } g.stroke();
+    g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, y2, pw, p2); g.fillStyle = mute; g.textAlign = 'right'; g.textBaseline = 'middle'; for (const t of [10, 100, 1000]) g.fillText(t.toLocaleString('en-US'), m.l - 5, YT(t)); g.fillText('never', m.l - 5, YT(TEND) + 5);
+    g.save(); g.translate(3, y2 + p2 / 2); g.rotate(-Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(nar ? 'million years' : 'million years after the impact', 0, 0); g.restore();
+    // bottom: share of magma that can leave a mark
+    const mx = Math.max(0.05, ...SP.map(o => o.mark)) * 1.1, YM = v => y3 + p3 - v / mx * p3; g.fillStyle = reef; g.globalAlpha = 0.75; g.beginPath(); g.moveTo(X(-SPR), y3 + p3); for (const o of SP) g.lineTo(X(o.x), YM(o.mark)); g.lineTo(X(SPR), y3 + p3); g.closePath(); g.fill(); g.globalAlpha = 1;
+    const sx = Math.max(1e-12, ...SP.map(o => o.sig)); g.strokeStyle = ink; g.lineWidth = 3; g.beginPath(); SP.forEach((o, i) => { const y = y3 + p3 - o.sig / sx * p3 * 0.92; i ? g.lineTo(X(o.x), y) : g.moveTo(X(o.x), y); }); g.stroke();
+    { const pm = Math.max(...OBS_FIELD.map(q => q[1])); g.strokeStyle = cold; g.lineWidth = 2.5; g.beginPath(); OBS_FIELD.forEach((q, i) => { const y = y3 + p3 - q[1] / pm * p3 * 0.92; i ? g.lineTo(X(q[0]), y) : g.moveTo(X(q[0]), y); }); g.stroke(); }
+    g.strokeStyle = ink; g.lineWidth = 1.2; g.strokeRect(m.l, y3, pw, p3); g.fillStyle = mute; g.textAlign = 'right'; g.textBaseline = 'middle'; for (const v of [0, mx / 1.1]) g.fillText(Math.round(100 * v) + '%', m.l - 5, YM(v));
+    g.textAlign = 'center'; g.textBaseline = 'top'; for (let x = -1000; x <= 1000; x += nar ? 1000 : 500) g.fillText(x === 0 ? 'center' : Math.abs(x) + ' km', X(x), y3 + p3 + 5); g.fillStyle = ink; g.font = '700 12px Archivo, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('south', m.l, y3 + p3 + 20); g.textAlign = 'right'; g.fillText('north', m.l + pw, y3 + p3 + 20);
+  }
+  function ensRefresh() { ensWeigh(); fieldDraw(); depDraw(); cornerDraw(); spatialDraw(); }
   if (EN) { for (const [id] of BEL) { $(id).addEventListener('input', () => { if ($(id + 's').value === '0') $(id + 's').value = '1'; ensRefresh(); }); $(id + 's').addEventListener('change', ensRefresh); }
     $('bUse').addEventListener('click', () => { $('bH').value = Math.min(80, Math.max(10, val('H'))); $('bks').value = Math.min(3, Math.max(1.6, val('ks'))); $('bL').value = Math.min(3.5, Math.max(0.05, 0.2 * val('Llid') / val('klid'))); $('bx').value = Math.max(0.1, val('xres')); $('bTh').value = Math.min(2.5, Math.max(0.3, val('Th'))); for (const [id] of BEL) $(id + 's').value = '1'; ensRefresh(); });
     $('bClear').addEventListener('click', () => { for (const [id] of BEL) $(id + 's').value = '0'; ensRefresh(); }); }
-  else $('ensBox').hidden = true;
+  else { $('ensBox').hidden = true; $('spBox').hidden = true; }
+  if (EN) { for (const id of Object.keys(SHAPES)) $(id).addEventListener('click', () => { for (const k of Object.keys(SHAPES)) $(k).setAttribute('aria-pressed', k === id ? 'true' : 'false'); spatialDraw(); });
+    for (const id of ['spHc', 'spHm', 'spW', 'spA']) $(id).addEventListener('input', () => { for (const k of Object.keys(SHAPES)) $(k).setAttribute('aria-pressed', 'false'); });
+    for (const id of ['spDirN', 'spDirS']) $(id).addEventListener('click', () => { $('spDirN').setAttribute('aria-pressed', id === 'spDirN' ? 'true' : 'false'); $('spDirS').setAttribute('aria-pressed', id === 'spDirS' ? 'true' : 'false'); spatialDraw(); });
+    $('spDeb').addEventListener('click', () => { $('spDeb').setAttribute('aria-pressed', on('spDeb') ? 'false' : 'true'); spatialDraw(); });
+    for (const id of RMECH) $(id).addEventListener('click', () => { for (const k of RMECH) $(k).setAttribute('aria-pressed', k === id ? 'true' : 'false'); update(); });
+    $('mPur').addEventListener('click', () => { $('mreq').value = 0.22; update(); }); $('mHT').addEventListener('click', () => { $('mreq').value = 1; update(); }); }
   if (EN) { $('pairs').open = window.innerWidth >= 900; $('pairs').addEventListener('toggle', cornerDraw); }
   // ---------- wiring ----------
-  const MODEL = ['H', 'ks', 'Llid', 'klid', 'Th', 'fres', 'xres', 'Tp', 'dT160', 'lam', 'eta', 'dg', 'ThM', 'zExt', 'phid', 'sweep'], INSTANT = ['Trec', 'zreef', 'shelf', 'rhoM', 'rhoS', 'head', 'qTh', 'qTp', 'qImp', 'mreq', 'feReef'];
+  const MODEL = ['H', 'ks', 'Llid', 'klid', 'Th', 'fres', 'xres', 'Tp', 'dT160', 'lam', 'eta', 'dg', 'ThM', 'zExt', 'phid', 'sweep'], INSTANT = ['Trec', 'zreef', 'shelf', 'rhoM', 'rhoS', 'head', 'qTh', 'qTp', 'qImp', 'mreq', 'spHc', 'spHm', 'spW', 'spA', 'ilm', 'fred'];
   for (const id of MODEL) { $(id).addEventListener('input', () => { if (['Tp', 'Th', 'ks'].includes(id)) S.force = {}; if (id === 'ThM' || id === 'sweep') syncStory(); $('pNote').textContent = ''; showOutputs(); schedule(true); }); $(id).addEventListener('change', () => schedule(false)); }
   for (const id of INSTANT) $(id).addEventListener('input', () => { if (id === 'shelf' && which(SUP) !== 'sMare') for (const o of SUP) $(o).setAttribute('aria-pressed', o === 'sMare' ? 'true' : 'false');
     showOutputs(); update(); });
